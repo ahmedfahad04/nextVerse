@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import HomeView, { HomeTarget } from "@/components/HomeView";
 import Icon from "@/components/Icon";
 import MemorizeView from "@/components/MemorizeView";
-import MySurahsView from "@/components/MySurahsView";
 import PracticeView from "@/components/PracticeView";
+import ReviseView from "@/components/ReviseView";
 import SettingsDialog from "@/components/SettingsDialog";
 import UnderstandView from "@/components/UnderstandView";
 import { Notice } from "@/components/ui";
@@ -15,10 +15,13 @@ import {
   Passage,
   Portion,
   gradePassage,
+  gradeRevision,
   loadHifz,
   localDay,
   progress,
   refreshPlan,
+  revisionDue,
+  revisionScores,
   saveHifz,
   setPortions,
   startSurah,
@@ -41,7 +44,7 @@ const TABS = [
   { id: "memorize", label: "Memorize", icon: "psychology" },
   { id: "practice", label: "Practice", icon: "shuffle" },
   { id: "understand", label: "Understand", icon: "menu_book" },
-  { id: "surahs", label: "My surahs", icon: "checklist" },
+  { id: "revise", label: "Revise", icon: "event_repeat" },
 ] as const;
 
 type Tab = (typeof TABS)[number]["id"];
@@ -56,6 +59,8 @@ export default function App() {
     refreshPlan(loadHifz(), loadSettings().recallCount, localDay()),
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** Editing the memorized surahs inside Revise */
+  const [editingSurahs, setEditingSurahs] = useState(false);
   /** Bumped from Home to open Practice in a fresh random passage */
   const [practiceRun, setPracticeRun] = useState(0);
 
@@ -144,6 +149,7 @@ export default function App() {
 
   const shared = { surahs, settings, updateSettings };
   const more = refreshPlan(hifz, settings.recallCount, localDay(), { extra: 3 });
+  const scores = revisionScores(hifz);
   const currentSurah = surahs.find((s) => s.number === hifz.current?.surah);
   const remaining = hifz.plan.items.filter((i) => !i.grade).length;
 
@@ -184,12 +190,16 @@ export default function App() {
                     : null
                 }
                 due={remaining}
-                completed={hifz.completed.length}
+                points={{
+                  kept: scores.reduce((sum, s) => sum + s.points, 0),
+                  total: scores.reduce((sum, s) => sum + s.total, 0),
+                  due: revisionDue(hifz, localDay()),
+                }}
                 onOpen={openFromHome}
                 onRandom={practiceRandom}
               />
             )}
-            {/* Memorize and Practice stay mounted so opening the tafsir mid-review keeps your place. */}
+            {/* Memorize, Practice and Revise stay mounted so opening the tafsir mid-review keeps your place. */}
             <div hidden={tab !== "memorize"}>
               <MemorizeView
                 {...shared}
@@ -209,7 +219,27 @@ export default function App() {
                 portions={hifz.portions}
                 onGrade={grade}
                 onUnderstand={understand}
-                onAddSurahs={() => goTo("surahs")}
+                onAddSurahs={() => {
+                  setEditingSurahs(true);
+                  goTo("revise");
+                }}
+              />
+            </div>
+            <div hidden={tab !== "revise"}>
+              <ReviseView
+                {...shared}
+                hifz={hifz}
+                editing={editingSurahs}
+                onEdit={(editing) => {
+                  setEditingSurahs(editing);
+                  window.scrollTo(0, 0);
+                }}
+                onChangeSurahs={changePortions}
+                onGrade={(question, value) =>
+                  setHifz(gradeRevision(hifz, question, value, localDay()))
+                }
+                onUnderstand={understand}
+                onMemorize={() => goTo("memorize")}
               />
             </div>
             {tab === "understand" && (
@@ -218,15 +248,6 @@ export default function App() {
                 portions={hifz.portions}
                 reading={settings.reading}
                 onChange={setReading}
-              />
-            )}
-            {tab === "surahs" && (
-              <MySurahsView
-                surahs={surahs}
-                portions={hifz.portions}
-                current={hifz.current?.surah ?? null}
-                completed={hifz.completed}
-                onChange={changePortions}
               />
             )}
           </>

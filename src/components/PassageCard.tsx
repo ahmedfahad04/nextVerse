@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import MaskedCard from "@/components/MaskedCard";
 import RecallCard from "@/components/RecallCard";
 import { SharedProps } from "@/components/ui";
@@ -63,7 +64,7 @@ export function MethodPicker({
 }) {
   return (
     <fieldset>
-      <legend className="mb-2 font-semibold text-ink">Method</legend>
+      <legend className="mb-2 font-bold text-ink">Choose a method</legend>
       <div className="grid gap-2 sm:grid-cols-2">
         {METHODS.map((m) => {
           const active = settings.method === m.id;
@@ -77,7 +78,7 @@ export function MethodPicker({
                 active ? "border-primary bg-mist" : "border-line bg-white hover:bg-mist"
               }`}
             >
-              <span className="block font-semibold text-primary">{m.label}</span>
+              <span className="block font-bold text-primary">{m.label}</span>
               <span className="text-sm text-muted">{m.hint}</span>
             </button>
           );
@@ -104,5 +105,31 @@ export function MethodPicker({
         </>
       )}
     </fieldset>
+  );
+}
+
+/** The method picker, folded away behind the current choice. */
+export function MethodDetails({
+  settings,
+  onChange,
+}: {
+  settings: AppSettings;
+  onChange: (changes: Partial<AppSettings>) => void;
+}) {
+  return (
+    <details className="group rounded-2xl border border-line bg-white">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 [&::-webkit-details-marker]:hidden">
+        <span>
+          <span className="text-muted">Method: </span>
+          <span className="font-bold text-primary">
+            {METHODS.find((m) => m.id === settings.method)?.label}
+          </span>
+        </span>
+        <Icon name="keyboard_arrow_down" className="h-5 w-5 text-primary group-open:rotate-180" />
+      </summary>
+      <div className="border-t border-line p-4">
+        <MethodPicker settings={settings} onChange={onChange} />
+      </div>
+    </details>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Icon from "@/components/Icon";
-import PassageCard, { MethodPicker, passageLabel } from "@/components/PassageCard";
+import PassageCard, { MethodDetails, passageLabel } from "@/components/PassageCard";
 import { GRADES } from "@/components/RecallCard";
 import SurahSelector from "@/components/SurahSelector";
 import { PageTitle, SharedProps } from "@/components/ui";
@@ -68,9 +68,6 @@ export default function MemorizeView({
 
   const current = shared.surahs.find((s) => s.number === hifz.current?.surah);
   const { clean, total } = progress(hifz, shared.settings.recallCount);
-  const waiting = hifz.portions.filter(
-    (p) => p.surah !== current?.number && !hifz.completed.includes(p.surah),
-  );
 
   return (
     <>
@@ -110,6 +107,8 @@ export default function MemorizeView({
         </section>
       )}
 
+      <MethodDetails settings={shared.settings} onChange={shared.updateSettings} />
+
       {items.length > 0 && (
         <>
           <h2 className="font-display mb-3 mt-6 text-lg text-ink">
@@ -121,20 +120,20 @@ export default function MemorizeView({
               "Done for today"
             )}
           </h2>
-          <ol className="mb-4 space-y-2">
-            {items.map((item) => {
+          <ol className="scroll-list mb-4">
+            {/* What is left comes first, so it is never below the fold. */}
+            {[...remaining, ...items.filter((i) => i.grade)].map((item) => {
               const grade = GRADES.find((g) => g.id === item.grade);
               return (
                 <li key={passageId(item)}>
                   <button
                     onClick={() => open(item)}
-                    className="card flex w-full cursor-pointer items-center justify-between gap-3 py-3 text-left hover:border-primary sm:py-4"
+                    className="card row flex w-full cursor-pointer items-center justify-between gap-3 text-left hover:border-primary"
                   >
                     <span>
-                      <span className="block font-semibold text-ink">{name(item)}</span>
+                      <span className="block font-bold text-ink">{name(item)}</span>
                       <span className="text-sm text-muted">
                         {passageLabel(shared.settings.method, item)}
-                        {!item.grade && item.surah !== current?.number && ", review"}
                       </span>
                     </span>
                     {grade ? (
@@ -170,20 +169,11 @@ export default function MemorizeView({
         )
       )}
 
-      <section className="card mt-6">
-        <MethodPicker settings={shared.settings} onChange={shared.updateSettings} />
-      </section>
-
       {current && (
         <div className="mt-6 flex gap-3 rounded-2xl bg-mist p-4 text-sm text-muted">
           <Icon name="lock" className="h-5 w-5 text-primary" />
           <p>
             The next surah opens when all of {current.englishName} is Clean.
-            {waiting.length > 0 &&
-              ` Waiting: ${waiting
-                .slice(0, 5)
-                .map((p) => shared.surahs.find((s) => s.number === p.surah)?.englishName)
-                .join(", ")}${waiting.length > 5 ? ` and ${waiting.length - 5} more` : ""}.`}
           </p>
         </div>
       )}
@@ -199,11 +189,12 @@ function SurahPicker({
   const choices = surahs.filter(
     (s) => !hifz.completed.includes(s.number) && s.number !== hifz.current?.surah,
   );
-  const known = choices.find((s) => hifz.portions.some((p) => p.surah === s.number));
+  // Suggest something new: listed surahs already count as memorized.
+  const unknown = choices.filter((s) => !hifz.portions.some((p) => p.surah === s.number));
   const [picked, setPicked] = useState<number | null>(null);
   const value = choices.some((s) => s.number === picked)
     ? picked!
-    : (known ?? choices[choices.length - 1])?.number;
+    : (unknown.at(-1) ?? choices.at(-1))?.number;
   const surah = choices.find((s) => s.number === value);
   if (!surah) return <p className="text-muted">You have completed every surah. Alhamdulillah.</p>;
 

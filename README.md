@@ -9,8 +9,8 @@ A beautiful, minimalist Quran memorization companion designed for modern learner
 - **Two Methods** - Recite and reveal, or Masked words
 - **Masked Words** - Go ayah by ayah with some words hidden; each word you tap costs a point, and the points set the grade (90% Clean, 60% Shaky)
 - **Active Recall** - See one ayah, recite the next 1-10 from memory, then reveal
-- **My Surahs** - Tick any surahs you have memorized, in full or in part
-- **Grading and Daily Reviews** - Grade Clean / Shaky / Failed; 3 passages are due each day
+- **Spaced Repetition** - Random ayahs from memorized surahs. Each ayah is a point: Failed loses it, Clean wins it back
+- **Grading** - Clean / Shaky / Failed; 3 passages of the current surah are due each day
 - **Understand** - Read 1-5 connected ayahs together
 - **Tafsir Under Every Ayah** - Collapsible, from a named Bangla tafsir
 - **Word by Word** - Bangla or English meaning under each Arabic word
@@ -127,7 +127,7 @@ No environment variables required for basic functionality. Future API integratio
 1. Open **Memorize** and choose a surah. After the first grade, the others lock
 2. Recite the next ayahs from memory, then tap **Reveal and check**
 3. Grade yourself. Every passage must be Clean to finish the surah and open the next
-4. Completed surahs return for review: Clean lengthens the interval (3, 7, 14, 30, 60, 90 days), Shaky shortens it, Failed brings it back tomorrow
+4. Completed surahs move to **Revise** for spaced repetition: Clean lengthens the interval (3, 7, 14, 30, 60, 90 days), Shaky shortens it, Failed brings it back tomorrow
 
 ### Tests
 

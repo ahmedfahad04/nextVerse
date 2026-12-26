@@ -45,9 +45,16 @@ export interface HifzData {
   reviews: Record<string, AyahReview>;
   plan: DayPlan;
   /** The one surah being memorized; `started` locks it once a passage is graded. */
-  current: { surah: number; started: boolean } | null;
+  current: {
+    surah: number;
+    started: boolean;
+    /** What the list held for this surah before it was chosen, restored on a change of mind. */
+    previous?: Portion | null;
+  } | null;
   /** Surahs whose every ayah has been recited Clean. */
   completed: number[];
+  /** Ayahs ("67:5") whose spaced repetition point is lost until recalled Clean. */
+  lost: string[];
 }
 
 export const DAILY_TARGET = 3;
@@ -157,12 +164,6 @@ export function isMemorized(portions: Portion[], p: Passage): boolean {
   return portions.some((o) => o.surah === p.surah && o.from <= p.cue && o.to >= p.end);
 }
 
-/** Earliest due day among the recited ayahs, or null if none was ever graded. */
-export function passageDue(reviews: HifzData["reviews"], p: Passage): string | null {
-  const days = recited(p).flatMap((key) => (reviews[key] ? [reviews[key].due] : []));
-  return days.length ? days.sort()[0] : null;
-}
-
 const isClean = (reviews: HifzData["reviews"], p: Passage) =>
   recited(p).every((key) => reviews[key]?.grade === "clean");
 
@@ -176,17 +177,25 @@ function settle(data: HifzData): HifzData {
     ...data,
     current: null,
     completed: [...data.completed.filter((n) => n !== portion.surah), portion.surah],
+    lost: data.lost.filter((key) => !key.startsWith(`${portion.surah}:`)),
   };
 }
 
 /** Begin a whole surah. Ignored while another surah is started but unfinished. */
 export function startSurah(data: HifzData, surah: number, ayahs: number): HifzData {
   if (data.current?.started) return data;
+  let known = data.portions;
+  // Surahs in the list count as memorized, so undo an abandoned choice.
+  if (data.current?.previous !== undefined) {
+    const { surah: abandoned, previous } = data.current;
+    known = known.filter((p) => p.surah !== abandoned).concat(previous ?? []);
+  }
+  const previous = known.find((p) => p.surah === surah) ?? null;
   const portions = [
-    ...data.portions.filter((p) => p.surah !== surah),
+    ...known.filter((p) => p.surah !== surah),
     { surah, from: 1, to: ayahs },
   ].sort((a, b) => a.surah - b.surah);
-  return settle({ ...data, portions, current: { surah, started: false } });
+  return settle({ ...data, portions, current: { surah, started: false, previous } });
 }
 
 /** Update the list of known surahs without touching a surah that is locked in. */
@@ -220,8 +229,8 @@ function overlaps(a: Passage, b: Passage): boolean {
 
 /**
  * Bring today's plan up to date: keep graded and still-valid passages, then
- * fill up with overdue passages of completed surahs, then the passages of the
- * current surah that are not Clean yet, in order. Other surahs stay locked.
+ * fill up with the passages of the current surah that are not Clean yet, in
+ * order. Memorized surahs are kept fresh by spaced repetition instead.
  * `extra` adds that many passages on top of what is already planned.
  */
 export function refreshPlan(
@@ -231,9 +240,7 @@ export function refreshPlan(
   options: { rebuild?: boolean; extra?: number } = {},
 ): HifzData {
   const sameDay = data.plan.date === today;
-  const open = data.portions.filter(
-    (p) => p.surah === data.current?.surah || data.completed.includes(p.surah),
-  );
+  const open = data.portions.filter((p) => p.surah === data.current?.surah);
   const items = sameDay
     ? data.plan.items.filter((i) => i.grade || (!options.rebuild && isMemorized(open, i)))
     : [];
@@ -243,20 +250,10 @@ export function refreshPlan(
       ? data.plan.target
       : DAILY_TARGET;
 
-  const candidates = open
+  const added = open
     .flatMap((p) => splitPortion(p, count))
-    .filter((p) => !items.some((i) => overlaps(i, p)));
-  const due = candidates
-    .filter((p) => data.completed.includes(p.surah))
-    .map((passage) => ({ passage, due: passageDue(data.reviews, passage) }))
-    .filter((c) => c.due !== null && c.due <= today)
-    .sort((a, b) => a.due!.localeCompare(b.due!))
-    .map((c) => c.passage);
-  const learning = candidates.filter(
-    (p) => p.surah === data.current?.surah && !isClean(data.reviews, p),
-  );
-
-  const added = [...due, ...learning].slice(0, Math.max(0, target - items.length));
+    .filter((p) => !items.some((i) => overlaps(i, p)) && !isClean(data.reviews, p))
+    .slice(0, Math.max(0, target - items.length));
   return { ...data, plan: { date: today, target, items: [...items, ...added] } };
 }
 
@@ -285,6 +282,7 @@ export function emptyHifz(): HifzData {
     plan: { date: "", target: DAILY_TARGET, items: [] },
     current: null,
     completed: [],
+    lost: [],
   };
 }
 
@@ -342,4 +340,73 @@ export function scoreMasked(hidden: number, revealed: number) {
   const grade: Grade =
     percent >= CLEAN_PERCENT ? "clean" : percent >= SHAKY_PERCENT ? "shaky" : "failed";
   return { points, percent, grade };
+}
+
+// Spaced repetition: single ayahs from memorized surahs, with one point per ayah.
+
+/** Everything in the list except the surah still being memorized. */
+export const memorizedPortions = (data: HifzData) =>
+  data.portions.filter((p) => p.surah !== data.current?.surah);
+
+/** Points per memorized surah: one per ayah, minus the ayahs currently lost. */
+export function revisionScores(data: HifzData) {
+  return memorizedPortions(data).map(({ surah, from, to }) => {
+    const lost = data.lost.filter((key) => {
+      const [s, ayah] = key.split(":").map(Number);
+      return s === surah && ayah >= from && ayah <= to;
+    }).length;
+    const total = to - from + 1;
+    return { surah, total, points: total - lost };
+  });
+}
+
+/** Every "see one ayah, recall the next" question the memorized surahs allow. */
+function questions(data: HifzData): Passage[] {
+  return memorizedPortions(data).flatMap((p) => splitPortion(p, 1));
+}
+
+const askedKey = (p: Passage) => `${p.surah}:${p.end}`;
+
+export function revisionDue(data: HifzData, today: string): number {
+  return questions(data).filter((q) => data.reviews[askedKey(q)]?.due <= today).length;
+}
+
+/**
+ * Pick a random question: ayahs due for review first, then ones never asked,
+ * then lost points, then anything. `last` is not asked twice in a row.
+ */
+export function pickRevision(
+  data: HifzData,
+  today: string,
+  last: Passage | null = null,
+  random: () => number = Math.random,
+): Passage | null {
+  const all = questions(data);
+  const others = all.filter((q) => !last || askedKey(q) !== askedKey(last));
+  const pool = others.length ? others : all;
+  const tiers = [
+    pool.filter((q) => data.reviews[askedKey(q)]?.due <= today),
+    pool.filter((q) => !data.reviews[askedKey(q)]),
+    pool.filter((q) => data.lost.includes(askedKey(q))),
+    pool,
+  ];
+  const tier = tiers.find((t) => t.length > 0);
+  return tier ? tier[Math.floor(random() * tier.length)] : null;
+}
+
+/** Failed loses the ayah's point, Clean wins it back, Shaky leaves it as it is. */
+export function gradeRevision(
+  data: HifzData,
+  question: Passage,
+  grade: Grade,
+  today: string,
+): HifzData {
+  const key = askedKey(question);
+  const lost = data.lost.filter((k) => k !== key);
+  if (grade === "failed" || (grade === "shaky" && data.lost.includes(key))) lost.push(key);
+  return {
+    ...data,
+    lost,
+    reviews: { ...data.reviews, [key]: reviewAyah(data.reviews[key], grade, today) },
+  };
 }

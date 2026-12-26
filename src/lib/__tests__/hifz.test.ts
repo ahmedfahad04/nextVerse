@@ -1,14 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  type HifzData,
   emptyHifz,
   gradePassage,
+  gradeRevision,
   maskedAyahs,
+  memorizedPortions,
   pickHidden,
+  pickRevision,
   randomPassage,
   rangeToPortions,
   refreshPlan,
   reviewAyah,
+  revisionDue,
+  revisionScores,
   scoreMasked,
   setPortions,
   splitPortion,
@@ -104,22 +110,57 @@ test("a started surah locks out the others until every passage is Clean", () => 
   assert.equal(startSurah(data, 112, 4).current?.surah, 112);
 });
 
-test("a completed surah returns for review, stays complete, and comes first", () => {
+test("completed surahs leave Memorize to the current surah", () => {
   let data = gradePassage(start(110, 3), { surah: 110, cue: 1, end: 3 }, "clean", day);
-  data = startSurah(data, 67, 30);
-  assert.ok(refreshPlan(data, 3, "2027-01-01").plan.items.every((i) => i.surah === 67));
-  const later = refreshPlan(data, 3, "2027-01-03");
-  assert.deepEqual(later.plan.items.map((i) => i.surah), [110, 67, 67]);
-  const failed = gradePassage(later, later.plan.items[0], "failed", "2027-01-03");
-  assert.deepEqual(failed.completed, [110]);
-  assert.equal(failed.current?.surah, 67);
+  data = refreshPlan(startSurah(data, 67, 30), 3, "2027-06-01");
+  assert.ok(data.plan.items.every((i) => i.surah === 67));
 });
 
-test("removing a completed surah removes its reviews", () => {
-  const data = gradePassage(start(110, 3), { surah: 110, cue: 1, end: 3 }, "clean", day);
-  const removed = refreshPlan(setPortions(data, []), 3, "2027-01-09");
-  assert.deepEqual(removed.completed, []);
-  assert.equal(removed.plan.items.length, 0);
+test("choosing another surah undoes the abandoned choice", () => {
+  const data = { ...emptyHifz(), portions: [{ surah: 112, from: 1, to: 3 }] };
+  const first = startSurah(data, 112, 4);
+  assert.deepEqual(memorizedPortions(first), []);
+  const second = startSurah(first, 67, 30);
+  assert.deepEqual(memorizedPortions(second), data.portions);
+  assert.deepEqual(memorizedPortions(startSurah(second, 114, 6)), data.portions);
+});
+
+test("spaced repetition points are lost on Failed and redeemed on Clean", () => {
+  let data: HifzData = {
+    ...start(67, 30),
+    portions: [
+      { surah: 67, from: 1, to: 30 },
+      { surah: 112, from: 1, to: 4 },
+      { surah: 114, from: 1, to: 6 },
+    ],
+  };
+  const points = () => revisionScores(data).map((r) => [r.surah, r.points, r.total]);
+  // The surah still being memorized does not count.
+  assert.deepEqual(points(), [[112, 4, 4], [114, 6, 6]]);
+  const q = { surah: 112, cue: 2, end: 3 };
+  data = gradeRevision(data, q, "failed", day);
+  data = gradeRevision(data, q, "failed", day);
+  assert.deepEqual(points(), [[112, 3, 4], [114, 6, 6]]);
+  data = gradeRevision(data, q, "shaky", day);
+  assert.equal(points()[0][1], 3);
+  data = gradeRevision(data, q, "clean", day);
+  assert.equal(points()[0][1], 4);
+  data = gradeRevision(data, q, "shaky", day);
+  assert.equal(points()[0][1], 4);
+  assert.equal(data.current?.started, false);
+});
+
+test("spaced repetition asks what is due first and never repeats at once", () => {
+  let data: HifzData = { ...emptyHifz(), portions: [{ surah: 112, from: 1, to: 4 }] };
+  assert.equal(pickRevision(emptyHifz(), day), null);
+  const q = { surah: 112, cue: 2, end: 3 };
+  data = gradeRevision(data, q, "failed", day);
+  assert.equal(revisionDue(data, day), 0);
+  assert.equal(revisionDue(data, "2027-01-01"), 1);
+  for (let i = 0; i < 10; i++) {
+    assert.deepEqual(pickRevision(data, "2027-01-01", null, () => i / 10), q);
+    assert.notDeepEqual(pickRevision(data, "2027-01-01", q, () => i / 10), q);
+  }
 });
 
 test("masked passages step through each ayah once, including ayah 1", () => {

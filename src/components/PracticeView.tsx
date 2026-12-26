@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Icon from "@/components/Icon";
-import PassageCard, { MethodPicker } from "@/components/PassageCard";
+import PassageCard, { MethodDetails } from "@/components/PassageCard";
 import { GRADES } from "@/components/RecallCard";
 import SurahSelector, { AyahSelect } from "@/components/SurahSelector";
 import { PageTitle, SharedProps } from "@/components/ui";
@@ -109,10 +109,10 @@ export default function PracticeView({
       <PageTitle title="Practice">
         Test yourself on a random passage, as often as you like.
       </PageTitle>
-      <section className="card space-y-6">
-        <MethodPicker settings={settings} onChange={updateSettings} />
+      <MethodDetails settings={settings} onChange={updateSettings} />
+      <section className="card mt-4 space-y-6">
         <fieldset>
-          <legend className="mb-2 font-semibold text-ink">Choose from</legend>
+          <legend className="mb-2 font-bold text-ink">Choose from</legend>
           <div className="grid grid-cols-3 gap-2">
             {SCOPES.map((s) => (
               <button

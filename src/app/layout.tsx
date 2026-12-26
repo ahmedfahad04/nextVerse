@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Amiri, Amiri_Quran, Marcellus, Mulish, Noto_Serif_Bengali } from "next/font/google";
+import { Amiri, Amiri_Quran, El_Messiri, Mulish, Noto_Serif_Bengali } from "next/font/google";
 import "./globals.css";
 
 const mulish = Mulish({ variable: "--font-mulish", subsets: ["latin"] });
-const marcellus = Marcellus({ variable: "--font-marcellus", subsets: ["latin"], weight: "400" });
+const elMessiri = El_Messiri({ variable: "--font-el-messiri", subsets: ["latin"] });
 const amiriQuran = Amiri_Quran({
   variable: "--font-amiri-quran",
   subsets: ["arabic"],
@@ -37,7 +37,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${mulish.variable} ${marcellus.variable} ${amiriQuran.variable} ${amiri.variable} ${notoBengali.variable}`}
+      className={`${mulish.variable} ${elMessiri.variable} ${amiriQuran.variable} ${amiri.variable} ${notoBengali.variable}`}
       suppressHydrationWarning
     >
       <head>

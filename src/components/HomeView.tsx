@@ -3,7 +3,7 @@
 import Icon, { IconName } from "@/components/Icon";
 import { RECITERS } from "@/lib/quran-api";
 
-export type HomeTarget = "memorize" | "practice" | "understand" | "surahs" | "settings";
+export type HomeTarget = "memorize" | "practice" | "understand" | "revise" | "settings";
 
 const FEATURES: Array<{ target: HomeTarget; icon: IconName; title: string; text: string }> = [
   {
@@ -25,10 +25,10 @@ const FEATURES: Array<{ target: HomeTarget; icon: IconName; title: string; text:
     text: "Read connected ayahs with word by word meaning and Bangla tafsir.",
   },
   {
-    target: "surahs",
-    icon: "checklist",
-    title: "My surahs",
-    text: "Keep a list of what you know, in full or in part.",
+    target: "revise",
+    icon: "event_repeat",
+    title: "Spaced repetition",
+    text: "Random ayahs from your memorized surahs, with points to keep and win back.",
   },
   {
     target: "settings",
@@ -42,13 +42,14 @@ const FEATURES: Array<{ target: HomeTarget; icon: IconName; title: string; text:
 export default function HomeView({
   memorizing,
   due,
-  completed,
+  points,
   onOpen,
   onRandom,
 }: {
   memorizing: { name: string; clean: number; total: number } | null;
   due: number;
-  completed: number;
+  /** Spaced repetition points over all memorized surahs */
+  points: { kept: number; total: number; due: number };
   onOpen: (target: HomeTarget) => void;
   onRandom: () => void;
 }) {
@@ -83,25 +84,17 @@ export default function HomeView({
         ) : (
           <>
             <h2 className="font-display text-lg text-ink">
-              {completed ? "Ready for your next surah" : "Begin your first surah"}
+              {points.total ? "Ready for your next surah" : "Begin your first surah"}
             </h2>
             <p className="mt-1 text-muted">
-              {due > 0
-                ? `${due} due for review today.`
-                : "Choose one surah and stay with it until every passage is Clean."}
+              Choose one surah and stay with it until every passage is Clean.
             </p>
           </>
-        )}
-        {completed > 0 && (
-          <p className="mt-2 flex items-center gap-1 text-sm font-semibold text-primary">
-            <Icon name="check_circle" className="h-4 w-4" />
-            {completed} {completed === 1 ? "surah" : "surahs"} fully memorized
-          </p>
         )}
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
           <button className="btn btn-primary" onClick={() => onOpen("memorize")}>
             <Icon name="psychology" />
-            {memorizing ? "Continue memorizing" : due > 0 ? "Review now" : "Choose a surah"}
+            {memorizing ? "Continue memorizing" : "Choose a surah"}
           </button>
           <button className="btn btn-quiet" onClick={onRandom}>
             <Icon name="shuffle" />
@@ -109,6 +102,23 @@ export default function HomeView({
           </button>
         </div>
       </section>
+
+      {points.total > 0 && (
+        <button
+          className="card mt-3 flex w-full cursor-pointer items-center justify-between gap-3 text-left hover:border-primary"
+          onClick={() => onOpen("revise")}
+        >
+          <span>
+            <span className="block font-bold text-ink">
+              {points.kept} of {points.total} points
+            </span>
+            <span className="text-sm text-muted">
+              Spaced repetition{points.due > 0 && `, ${points.due} due today`}
+            </span>
+          </span>
+          <Icon name="chevron_right" className="h-6 w-6 text-primary" />
+        </button>
+      )}
 
       <h2 className="mb-2 mt-7 font-display text-lg text-ink">What you can do here</h2>
       <ul className="card divide-y divide-line !py-1">
@@ -120,7 +130,7 @@ export default function HomeView({
             >
               <Icon name={f.icon} className="h-6 w-6 text-gold" />
               <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-ink group-hover:text-primary">
+                <span className="block font-bold text-ink group-hover:text-primary">
                   {f.title}
                 </span>
                 <span className="block text-sm text-muted">{f.text}</span>

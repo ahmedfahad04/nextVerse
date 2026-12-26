@@ -2,7 +2,7 @@
 
 @theme inline {
   --font-sans: var(--font-mulish), var(--font-noto-bengali), sans-serif;
-  --font-display: var(--font-marcellus), serif;
+  --font-display: var(--font-el-messiri), serif;
   --font-arabic: var(--font-amiri-quran), "Scheherazade New", serif;
   --font-amiri: var(--font-amiri-text), serif;
   --font-bengali: var(--font-noto-bengali), serif;
@@ -87,12 +87,16 @@ progress::-moz-progress-bar {
 }
 
 @layer components {
+  .font-display {
+    font-weight: 700;
+  }
+
   .card {
     @apply rounded-2xl border border-line bg-white p-4 sm:p-6;
   }
 
   .btn {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   .btn-primary {
@@ -107,16 +111,26 @@ progress::-moz-progress-bar {
     @apply border border-line bg-white px-2 text-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-white;
   }
 
+  /* Five rows, then scroll. */
+  .scroll-list {
+    @apply space-y-2 overflow-y-auto;
+    max-height: calc(5 * 4.5rem + 4 * 0.5rem);
+  }
+
+  .row {
+    @apply h-[4.5rem] py-0;
+  }
+
   .btn-round {
     @apply inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-white text-primary hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   .field-label {
-    @apply mb-1 block text-sm font-semibold text-muted;
+    @apply mb-1 block text-sm font-medium text-muted;
   }
 
   .field {
-    @apply min-h-11 w-full rounded-xl border border-line bg-white px-3 text-base text-ink;
+    @apply min-h-11 w-full rounded-xl border border-line bg-white px-3 text-base font-bold text-ink;
   }
 }
 
@@ -125,4 +139,23 @@ progress::-moz-progress-bar {
   .field {
     font-size: 16px;
   }
+}
+
+.scroll-list:has(> :nth-child(6)) {
+  padding-right: 0.5rem;
+}
+
+/* Always visible, unlike the overlay scrollbars phones use by default. */
+.scroll-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scroll-list::-webkit-scrollbar-track {
+  background: var(--color-mist);
+  border-radius: 3px;
+}
+
+.scroll-list::-webkit-scrollbar-thumb {
+  background: var(--color-primary);
+  border-radius: 3px;
 }
