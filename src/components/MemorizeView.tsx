@@ -26,14 +26,15 @@ export default function MemorizeView({
   onMore: () => void;
 }) {
   const [selected, setActive] = useState<Passage | null>(null);
-  const { items } = hifz.plan;
   // The plan can change while a passage is open, for example if its surah is removed.
-  const active = items.find((i) => selected && isSamePassage(i, selected));
+  const active = hifz.plan.items.find((i) => selected && isSamePassage(i, selected));
+  // Today's plan also holds what was recited from other surahs before this one was
+  // chosen. Right after finishing a surah, that one stays on show until the next choice.
+  const shown = active?.surah ?? hifz.current?.surah ?? hifz.completed.at(-1);
+  const items = hifz.plan.items.filter((i) => i.surah === shown);
   const remaining = items.filter((i) => !i.grade);
   /** Graded today but not Clean, so still in the way of finishing the surah */
-  const redo = items.filter(
-    (i) => i.surah === hifz.current?.surah && i.grade && i.grade !== "clean",
-  );
+  const redo = items.filter((i) => i.grade && i.grade !== "clean");
   const name = (p: Passage) => shared.surahs.find((s) => s.number === p.surah)?.englishName;
 
   const open = (passage: Passage | null) => {

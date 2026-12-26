@@ -7,7 +7,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --test src/lib/__tests__/hifz.test.ts",
+    "test": "node --experimental-strip-types --test src/lib/__tests__/hifz.test.ts src/lib/__tests__/surah-search.test.ts",
     "generate-icons": "node scripts/generate-icons.js"
   },
   "dependencies": {

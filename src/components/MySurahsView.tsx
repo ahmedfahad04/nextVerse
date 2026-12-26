@@ -5,9 +5,8 @@ import Icon from "@/components/Icon";
 import { AyahSelect } from "@/components/SurahSelector";
 import { PageTitle } from "@/components/ui";
 import { Portion } from "@/lib/hifz";
+import { searchSurahs } from "@/lib/surah-search";
 import { Surah } from "@/types/quran";
-
-const simplify = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
 export default function MySurahsView({
   surahs,
@@ -39,12 +38,9 @@ export default function MySurahsView({
   const juzAmma = surahs.filter((s) => s.number >= 78);
   const missing = juzAmma.filter((s) => !portions.some((p) => p.surah === s.number));
 
-  const query = simplify(search);
-  const visible = surahs.filter(
-    (s) =>
-      (!onlyMine || portions.some((p) => p.surah === s.number)) &&
-      (String(s.number) === query ||
-        simplify(`${s.englishName} ${s.englishNameTranslation} ${s.name}`).includes(query)),
+  const visible = searchSurahs(
+    onlyMine ? surahs.filter((s) => portions.some((p) => p.surah === s.number)) : surahs,
+    search,
   );
 
   return (
@@ -76,7 +72,7 @@ export default function MySurahsView({
 
       {visible.length === 0 && (
         <p className="card text-muted">
-          {onlyMine && !query ? "You have not added any surahs yet." : "No surah matches your search."}
+          {onlyMine && !search.trim() ? "You have not added any surahs yet." : "No surah matches your search."}
         </p>
       )}
       <ul className="space-y-2">
