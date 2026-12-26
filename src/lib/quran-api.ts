@@ -1,4 +1,4 @@
-import { Surah, ArabicAyah, VerseWithTranslation, Translation, VerseRecitation, VerseRecitationResponse, ChapterRecitation, Reciter } from "@/types/quran";
+import { Surah, ArabicAyah, VerseWithTranslation, Translation, VerseRecitation, VerseRecitationResponse, ChapterRecitation, Reciter, SurahText, Tafsir } from "@/types/quran";
 
 const ALQURAN_API = "https://api.alquran.cloud/v1";
 const QURAN_COM_API = "https://api.quran.com/api/v4";
@@ -226,4 +226,104 @@ export async function getVerseRecitationByKey(
     console.error("Error fetching verse recitation by key:", error);
     return null;
   }
+}
+
+// Whole-surah text, used for recall and connected reading
+
+const surahTextCache = new Map<number, Promise<SurahText>>();
+
+async function getJson(url: string) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Request failed (${res.status}): ${url}`);
+  return res.json();
+}
+
+async function fetchSurahText(surah: number): Promise<SurahText> {
+  const [arabic, bengali] = await Promise.all([
+    getJson(`${ALQURAN_API}/surah/${surah}/ar.alafasy`),
+    // The Arabic is still useful if only the translation is unavailable.
+    getJson(`${QURAN_COM_API}/quran/translations/161?chapter_number=${surah}`).catch(
+      () => null,
+    ),
+  ]);
+  const translations: Translation[] = bengali?.translations ?? [];
+  const ayahs: Array<{ numberInSurah: number; text: string; audio: string }> =
+    arabic.data.ayahs;
+
+  // The API prefixes ayah 1 with the Bismillah, which is only an ayah of its
+  // own in Al-Fatihah and is absent from At-Tawbah.
+  let bismillah: string | null = null;
+  const result = ayahs.map((ayah, index) => {
+    let text = ayah.text.replace(/\uFEFF/g, "").trim();
+    if (index === 0 && surah !== 1 && surah !== 9) {
+      const words = text.split(/\s+/);
+      bismillah = words.slice(0, 4).join(" ");
+      text = words.slice(4).join(" ");
+    }
+    return {
+      number: ayah.numberInSurah,
+      text,
+      audio: ayah.audio,
+      bengali: translations[index] ? htmlToParagraphs(translations[index].text).join(" ") : null,
+    };
+  });
+  return { bismillah, ayahs: result };
+}
+
+export function getSurahText(surah: number): Promise<SurahText> {
+  let request = surahTextCache.get(surah);
+  if (!request) {
+    request = fetchSurahText(surah);
+    surahTextCache.set(surah, request);
+    request.catch(() => surahTextCache.delete(surah));
+  }
+  return request;
+}
+
+/** Plain-text paragraphs from API HTML, so no remote markup is ever injected. */
+function htmlToParagraphs(html: string): string[] {
+  const spaced = html
+    .replace(/<sup[^>]*>.*?<\/sup>/gi, "")
+    .replace(/<br\s*\/?>|<\/(p|div|li|h\d)>/gi, "\n");
+  const text = new DOMParser().parseFromString(spaced, "text/html").body.textContent ?? "";
+  return text.split("\n").map((line) => line.trim()).filter(Boolean);
+}
+
+/**
+ * Bangla tafsirs on Quran.com. Fathul Majid (381) is left out because the API
+ * returns empty text for most of its ayahs.
+ */
+export const BANGLA_TAFSIRS = [
+  { id: 166, name: "তাফসীর আবু বকর যাকারিয়া", english: "Tafsir Abu Bakr Zakaria" },
+  { id: 164, name: "তাফসীর ইবনে কাসীর", english: "Tafsir Ibn Kathir" },
+  { id: 165, name: "তাফসীর আহসানুল বায়ান", english: "Tafsir Ahsanul Bayaan" },
+];
+
+/**
+ * Tafsir for connected ayahs. Some tafsirs explain several ayahs in one entry;
+ * those are returned once with every ayah they cover.
+ */
+export async function getTafsirs(
+  tafsirId: number,
+  surah: number,
+  from: number,
+  to: number,
+): Promise<Tafsir[]> {
+  const entries = await Promise.all(
+    Array.from({ length: to - from + 1 }, async (_, i) => {
+      const { tafsir } = await getJson(
+        `${QURAN_COM_API}/tafsirs/${tafsirId}/by_ayah/${surah}:${from + i}`,
+      );
+      const ayahs = Object.keys(tafsir.verses ?? {})
+        .map((key) => Number(key.split(":")[1]))
+        .sort((a, b) => a - b);
+      return {
+        ayahs: ayahs.length ? ayahs : [from + i],
+        paragraphs: htmlToParagraphs(tafsir.text ?? ""),
+      };
+    }),
+  );
+  return entries.filter(
+    (entry, i) => entries.findIndex((e) => e.ayahs[0] === entry.ayahs[0]) === i,
+  );
 }

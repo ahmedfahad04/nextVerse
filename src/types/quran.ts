@@ -80,3 +80,19 @@ export interface Reciter {
   format: string;
   style?: string;
 }
+
+export interface SurahText {
+  /** Opening Bismillah when it is not itself an ayah */
+  bismillah: string | null;
+  ayahs: Array<{
+    number: number;
+    text: string;
+    audio: string;
+    bengali: string | null;
+  }>;
+}
+
+export interface Tafsir {
+  ayahs: number[];
+  paragraphs: string[];
+}

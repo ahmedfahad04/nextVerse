@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Amiri } from "next/font/google";
+import { Inter, Amiri, Hind_Siliguri } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({
@@ -10,6 +10,12 @@ const inter = Inter({
 const amiri = Amiri({
   variable: "--font-amiri",
   subsets: ["arabic"],
+  weight: ["400", "700"],
+});
+
+const hindSiliguri = Hind_Siliguri({
+  variable: "--font-hind-siliguri",
+  subsets: ["bengali"],
   weight: ["400", "700"],
 });
 
@@ -28,8 +34,6 @@ export const viewport = {
   themeColor: "#064e3b",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 export default function RootLayout({
@@ -40,7 +44,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${amiri.variable}`}
+      className={`${inter.variable} ${amiri.variable} ${hindSiliguri.variable}`}
       suppressHydrationWarning
     >
       <head>

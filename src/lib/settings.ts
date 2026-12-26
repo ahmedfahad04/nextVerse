@@ -3,18 +3,27 @@
  * Handles all localStorage operations for user preferences
  */
 
+import type { Surah } from "@/types/quran";
+
+export type PracticeScope = "mine" | "range" | "all";
+
 export interface AppSettings {
   showBengali: boolean;
   showDetails: boolean;
   arabicFont: string;
   fontSize: number;
   selectedReciterId: number;
-  rangeEnabled: boolean;
+  /** Where Practice picks passages from */
+  practiceScope: PracticeScope;
   rangeStart: number;
   rangeEnd: number;
   rangeStartAyat: number;
   rangeEndAyat: number;
   audioAutoplay: boolean;
+  /** Ayahs to recite from memory after the shown one (3-5) */
+  recallCount: number;
+  /** Quran.com tafsir resource ID */
+  tafsirId: number;
 }
 
 const SETTINGS_KEY = "nextverse-settings";
@@ -26,12 +35,14 @@ export const defaultSettings: AppSettings = {
   arabicFont: "font-arabic",
   fontSize: 32,
   selectedReciterId: 4,
-  rangeEnabled: false,
+  practiceScope: "mine",
   rangeStart: 1,
   rangeEnd: 114,
   rangeStartAyat: 1,
-  rangeEndAyat: 1,
+  rangeEndAyat: 6, // An-Nas has 6 ayahs
   audioAutoplay: false,
+  recallCount: 3,
+  tafsirId: 166,
 };
 
 /**
@@ -44,6 +55,15 @@ export function loadSettings(): AppSettings {
     const stored = localStorage.getItem(SETTINGS_KEY);
     if (!stored) return { ...defaultSettings };
     const parsed = JSON.parse(stored);
+    if (!parsed.practiceScope) {
+      // Saved by the first version: carry over the range switch, and repair
+      // the old default end of 114:1, which cut off the rest of An-Nas.
+      parsed.practiceScope = parsed.rangeEnabled ? "range" : "mine";
+      if (parsed.rangeEnd === 114 && parsed.rangeEndAyat === 1) {
+        parsed.rangeEndAyat = defaultSettings.rangeEndAyat;
+      }
+      delete parsed.rangeEnabled;
+    }
     return { ...defaultSettings, ...parsed };
   } catch {
     return { ...defaultSettings };
@@ -82,7 +102,7 @@ export function resetSettings(): void {
  * Cache Surahs data to localStorage
  */
 export function cacheSurahData(
-  surahs: Array<{ number: number; name: string; englishName: string; numberOfAyahs: number }>
+  surahs: Surah[]
 ): void {
   if (typeof window === "undefined") return;
 
@@ -96,7 +116,7 @@ export function cacheSurahData(
 /**
  * Retrieve cached Surahs data
  */
-export function getCachedSurahs(): Array<{ number: number; name: string; englishName: string; numberOfAyahs: number }> | null {
+export function getCachedSurahs(): Surah[] | null {
   if (typeof window === "undefined") return null;
 
   try {

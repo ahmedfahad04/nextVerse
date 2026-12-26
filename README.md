@@ -4,12 +4,12 @@ A beautiful, minimalist Quran memorization companion designed for modern learner
 
 ## ✨ Features
 
-- **Interactive Verse Navigation** - Navigate the Quran with intuitive prev/next controls and random verse selection
-- **Multi-Language Support** - Arabic text with Bengali translation enabled by default
-- **Dynamic Font Selection** - Choose from 4 professional Arabic fonts (Amiri, Al Mushaf Quran, Muhammadi, Nabi)
-- **Adjustable Text Size** - Real-time font scaling with dedicated A+/A- controls
-- **Practice Mode** - Toggle visibility of Surah/Ayah details for active memorization practice
-- **Verse Range Restriction** - Focus your study on specific Surah ranges
+- **Active Recall** - See one ayah, recite the next 3-5 from memory, then reveal
+- **My Surahs** - Tick any surahs you have memorized, in full or in part
+- **Grading and Daily Reviews** - Grade Clean / Shaky / Failed; 3 passages are due each day
+- **Understand** - Read 1-5 connected ayahs with a named Bangla tafsir
+- **Practice Scope** - Random passages from your surahs, a range, or the whole Quran
+- **Fonts and Text Size** - 4 Arabic fonts, adjustable size, and pinch zoom
 - **Progressive Web App** - Install as a native app on mobile devices with offline support
 - **Responsive Design** - Optimized for desktop, tablet, and mobile screens
 - **Islamic Aesthetic** - Elegant emerald-gold color scheme with geometric Islamic design elements
@@ -55,14 +55,14 @@ Once installed, the app works offline with cached Quranic data.
 
 ## ⚙️ Configuration
 
-### Settings Modal
+### Settings
 
-Access settings via the ⚙️ icon to customize:
+- **Bangla translation** - Show or hide the translation
+- **Show surah name during recall** - Off by default for a harder test
+- **Play audio automatically** - Recite the shown ayah when it opens
+- **Arabic font and text size**
 
-- **Bengali Translation Toggle** - Show/hide Bengali translations
-- **Default Detail Visibility** - Pre-configure whether Surah/Ayah names appear
-- **Arabic Font Selection** - Choose your preferred Arabic typeface with live preview
-- **Surah Range Restriction** - Limit random selection to specific ranges (1-114)
+Surahs, grades and settings are stored in the browser's `localStorage` only.
 
 ### Fonts
 
@@ -111,18 +111,17 @@ No environment variables required for basic functionality. Future API integratio
 
 ## 📖 Usage Examples
 
-### Basic Workflow
-1. Open the app
-2. Tap the moon (🌙) or **Random** button to load a verse
-3. Use **Prev/Next** to navigate sequentially
-4. Tap **Show Context** to reveal Surah/Ayah details
-5. Adjust font size with **A+/A-** for comfortable reading
+### Daily review
+1. Open **My surahs** and tick what you have memorized
+2. Open **Today** and start the first of 3 passages
+3. Recite the next ayahs from memory, then tap **Reveal and check**
+4. Grade yourself. Clean lengthens the interval (3, 7, 14, 30, 60, 90 days), Shaky shortens it, Failed brings it back tomorrow
 
-### Practice Mode
-1. Open **Settings** → Toggle **Default Show Ayah Details** OFF
-2. Each verse loads with hidden details
-3. Tap **Show Context** only when you want to check
-4. Use **Restrict Surah Range** to focus specific portions
+### Tests
+
+```bash
+npm test
+```
 
 ## 🎨 Customization
 
