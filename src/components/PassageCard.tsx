@@ -25,10 +25,13 @@ export default function PassageCard({
   saved,
   onGrade,
   onNext,
+  prompt,
   ...props
 }: SharedProps & {
   passage: Passage;
   saved: boolean;
+  /** Replaces the default question of the recite method */
+  prompt?: string;
   /** Record the grade. */
   onGrade: (grade: Grade) => void;
   /** Leave this passage; called after `onGrade`. */
@@ -41,6 +44,7 @@ export default function PassageCard({
   return (
     <RecallCard
       {...props}
+      prompt={prompt}
       onGrade={(grade) => {
         onGrade(grade);
         onNext(grade);
@@ -58,13 +62,17 @@ export function passageLabel(method: AppSettings["method"], p: Passage): string 
 export function MethodPicker({
   settings,
   onChange,
+  legend = "Choose a method",
+  legendClass = "font-bold text-ink",
 }: {
   settings: AppSettings;
   onChange: (changes: Partial<AppSettings>) => void;
+  legend?: string;
+  legendClass?: string;
 }) {
   return (
     <fieldset>
-      <legend className="mb-2 font-bold text-ink">Choose a method</legend>
+      <legend className={`mb-2 ${legendClass}`}>{legend}</legend>
       <div className="grid gap-2 sm:grid-cols-2">
         {METHODS.map((m) => {
           const active = settings.method === m.id;

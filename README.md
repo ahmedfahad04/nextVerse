@@ -9,7 +9,7 @@ A beautiful, minimalist Quran memorization companion designed for modern learner
 - **Two Methods** - Recite and reveal, or Masked words
 - **Masked Words** - Go ayah by ayah with some words hidden; each word you tap costs a point, and the points set the grade (90% Clean, 60% Shaky)
 - **Active Recall** - See one ayah, recite the next 1-10 from memory, then reveal
-- **Spaced Repetition** - Random ayahs from memorized surahs. Each ayah is a point: Failed loses it, Clean wins it back
+- **Spaced Repetition** - Start from a random memorized ayah and recall the next ones until the surah ends. Each ayah is a point: Failed loses it, Clean wins it back
 - **Grading** - Clean / Shaky / Failed; 3 passages of the current surah are due each day
 - **Understand** - Read 1-5 connected ayahs together
 - **Tafsir Under Every Ayah** - Collapsible, from a named Bangla tafsir

@@ -14,6 +14,7 @@ export const GRADES: Array<{ id: Grade; label: string; hint: string; style: stri
 /** Show one ayah, recite the next few from memory, reveal, then grade. */
 export default function RecallCard({
   passage,
+  prompt,
   surahs,
   settings,
   updateSettings,
@@ -21,6 +22,7 @@ export default function RecallCard({
   onUnderstand,
 }: SharedProps & {
   passage: Passage;
+  prompt?: string;
   onGrade: (grade: Grade) => void;
   onUnderstand: () => void;
 }) {
@@ -75,7 +77,8 @@ export default function RecallCard({
       {!revealed ? (
         <section className="rounded-2xl border-2 border-dashed border-primary/40 p-6 text-center">
           <h2 className="font-display text-lg text-ink">
-            Recite the next {hidden.length === 1 ? "ayah" : `${hidden.length} ayahs`} from memory
+            {prompt ??
+              `Recite the next ${hidden.length === 1 ? "ayah" : `${hidden.length} ayahs`} from memory`}
           </h2>
           <p className="mb-5 mt-1 text-muted">Finish reciting before you check.</p>
           <button className="btn btn-primary w-full" onClick={() => setRevealed(true)}>

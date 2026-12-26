@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   type HifzData,
   emptyHifz,
+  followingQuestion,
   gradePassage,
   gradeRevision,
   maskedAyahs,
@@ -184,4 +185,21 @@ test("points decide the grade", () => {
   assert.equal(scoreMasked(10, 4).grade, "shaky");
   assert.equal(scoreMasked(10, 5).grade, "failed");
   assert.equal(scoreMasked(3, 3).percent, 0);
+});
+
+test("a challenge runs from any ayah to the end of the memorized part, then stops", () => {
+  const data = {
+    ...emptyHifz(),
+    portions: [
+      { surah: 2, from: 255, to: 257 },
+      { surah: 114, from: 1, to: 6 },
+    ],
+  };
+  const asked: number[] = [];
+  let q = pickRevision(data, day, null, () => 0.45);
+  assert.equal(q?.surah, 114);
+  const first = q!.end;
+  for (; q; q = followingQuestion(data, q)) asked.push(q.end);
+  assert.deepEqual(asked, Array.from({ length: 7 - first }, (_, i) => first + i));
+  assert.equal(followingQuestion(data, { surah: 2, cue: 256, end: 257 }), null);
 });

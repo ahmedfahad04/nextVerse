@@ -410,3 +410,9 @@ export function gradeRevision(
     reviews: { ...data.reviews, [key]: reviewAyah(data.reviews[key], grade, today) },
   };
 }
+
+/** The question after this one in the same surah, or null at the end of what is memorized. */
+export function followingQuestion(data: HifzData, question: Passage): Passage | null {
+  const next = { surah: question.surah, cue: question.end, end: question.end + 1 };
+  return isMemorized(memorizedPortions(data), next) ? next : null;
+}
