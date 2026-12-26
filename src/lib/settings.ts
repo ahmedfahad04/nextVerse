@@ -8,11 +8,6 @@ import type { Surah } from "@/types/quran";
 
 export type PracticeScope = "mine" | "range" | "all";
 
-export interface AyahRef {
-  surah: number;
-  ayah: number;
-}
-
 /** The connected ayahs open in Understand */
 export interface Reading {
   surah: number;
@@ -38,10 +33,12 @@ export interface AppSettings {
   audioAutoplay: boolean;
   /** Ayahs to recite from memory after the shown one (1-10) */
   recallCount: number;
+  /** How a passage is tested */
+  method: "recite" | "masked";
+  /** Share of words hidden by the masked method */
+  maskPercent: number;
   /** Quran.com tafsir resource ID */
   tafsirId: number;
-  /** Where the reader left off on Home; null before the first ayah */
-  lastAyah: AyahRef | null;
   reading: Reading;
   version: number;
 }
@@ -63,10 +60,11 @@ export const defaultSettings: AppSettings = {
   rangeEndAyat: 6, // An-Nas has 6 ayahs
   audioAutoplay: false,
   recallCount: 3,
+  method: "recite",
+  maskPercent: 33,
   tafsirId: 166,
-  lastAyah: null,
   reading: { surah: 1, from: 1, count: 5 },
-  version: 3,
+  version: 4,
 };
 
 /**
@@ -92,11 +90,16 @@ export function loadSettings(): AppSettings {
       // 32 was the old default size, so move it to the new smaller one.
       if (parsed.fontSize === 32) parsed.fontSize = defaultSettings.fontSize;
     }
+    if (parsed.lastAyah) {
+      // Reading moved from Home to Understand; keep the reader's place.
+      parsed.reading = { surah: parsed.lastAyah.surah, from: parsed.lastAyah.ayah, count: 5 };
+    }
+    delete parsed.lastAyah;
     if ((parsed.version ?? 0) < 3) {
       // Al-Afasy was stored under the wrong ID before the Qari could be chosen.
       parsed.selectedReciterId = defaultSettings.selectedReciterId;
-      parsed.version = defaultSettings.version;
     }
+    parsed.version = defaultSettings.version;
     return { ...defaultSettings, ...parsed };
   } catch {
     return { ...defaultSettings };

@@ -4,8 +4,10 @@ A beautiful, minimalist Quran memorization companion designed for modern learner
 
 ## ✨ Features
 
-- **Home** - Start with a random ayah, then move by previous/next, surah or ayah
+- **Home** - A dashboard with your progress and everything the app offers
 - **One Surah at a Time** - The next surah stays locked until every passage of the current one is Clean
+- **Two Methods** - Recite and reveal, or Masked words
+- **Masked Words** - Go ayah by ayah with some words hidden; each word you tap costs a point, and the points set the grade (90% Clean, 60% Shaky)
 - **Active Recall** - See one ayah, recite the next 1-10 from memory, then reveal
 - **My Surahs** - Tick any surahs you have memorized, in full or in part
 - **Grading and Daily Reviews** - Grade Clean / Shaky / Failed; 3 passages are due each day
@@ -62,7 +64,8 @@ Once installed, the app works offline with cached Quranic data.
 
 ### Settings
 
-- **Ayahs to recite from memory** - 1 to 10
+- **Method** - Recite and reveal, or Masked words, and how many words to hide
+- **Ayahs in each passage** - 1 to 10
 - **Qari** - Whose recitation plays
 - **Word by word meaning** - Bangla, English or off
 - **Bangla translation and tafsir** - Show or hide the translation, choose the tafsir

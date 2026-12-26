@@ -307,3 +307,39 @@ export function saveHifz(data: HifzData): boolean {
     return false;
   }
 }
+
+// Masked words: some words of each ayah are hidden and tapping one costs a point.
+
+export const CLEAN_PERCENT = 90;
+export const SHAKY_PERCENT = 60;
+
+/** The ayahs to step through. Ayah 1 has no earlier passage, so it is included here. */
+export function maskedAyahs(p: Passage): number[] {
+  const first = p.cue === 1 ? 1 : p.cue + 1;
+  return Array.from({ length: p.end - first + 1 }, (_, i) => first + i);
+}
+
+/** Pick which word positions to hide; always at least one. */
+export function pickHidden(
+  words: number,
+  percent: number,
+  random: () => number = Math.random,
+): number[] {
+  const count = Math.min(words, Math.max(1, Math.round((words * percent) / 100)));
+  const positions = Array.from({ length: words }, (_, i) => i);
+  for (let i = 0; i < count; i++) {
+    const j = i + Math.floor(random() * (words - i));
+    [positions[i], positions[j]] = [positions[j], positions[i]];
+  }
+  return positions.slice(0, count).sort((a, b) => a - b);
+}
+
+/** One point per hidden word, lost when that word is revealed. */
+export function scoreMasked(hidden: number, revealed: number) {
+  const points = hidden - revealed;
+  // Rounded down so that 89.9% never counts as 90%.
+  const percent = Math.floor((points * 100) / hidden);
+  const grade: Grade =
+    percent >= CLEAN_PERCENT ? "clean" : percent >= SHAKY_PERCENT ? "shaky" : "failed";
+  return { points, percent, grade };
+}

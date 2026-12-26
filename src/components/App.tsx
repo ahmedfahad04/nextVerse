@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import HomeView from "@/components/HomeView";
+import HomeView, { HomeTarget } from "@/components/HomeView";
 import Icon from "@/components/Icon";
 import MemorizeView from "@/components/MemorizeView";
 import MySurahsView from "@/components/MySurahsView";
@@ -56,6 +56,8 @@ export default function App() {
     refreshPlan(loadHifz(), loadSettings().recallCount, localDay()),
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** Bumped from Home to open Practice in a fresh random passage */
+  const [practiceRun, setPracticeRun] = useState(0);
 
   const fetchSurahs = () => {
     getSurahs()
@@ -92,7 +94,6 @@ export default function App() {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
 
-
   const updateSettings = (changes: Partial<AppSettings>) => {
     setSettings({ ...settings, ...changes });
     saveSettings(changes);
@@ -118,6 +119,18 @@ export default function App() {
     document.querySelectorAll("audio").forEach((audio) => audio.pause());
     setTab(next);
     window.scrollTo(0, 0);
+  };
+
+  const openFromHome = (target: HomeTarget) =>
+    target === "settings" ? setSettingsOpen(true) : goTo(target);
+
+  const practiceRandom = () => {
+    // With no surahs listed yet, a random ayah has to come from the whole Quran.
+    if (settings.practiceScope === "mine" && hifz.portions.length === 0) {
+      updateSettings({ practiceScope: "all" });
+    }
+    setPracticeRun(practiceRun + 1);
+    goTo("practice");
   };
 
   const understand = (passage: Passage) => {
@@ -165,14 +178,15 @@ export default function App() {
           <>
             {tab === "home" && (
               <HomeView
-                {...shared}
                 memorizing={
                   currentSurah
                     ? { name: currentSurah.englishName, ...progress(hifz, settings.recallCount) }
                     : null
                 }
-                onMemorize={() => goTo("memorize")}
-                onUnderstand={(at) => understand({ surah: at.surah, cue: at.ayah, end: at.ayah + 4 })}
+                due={remaining}
+                completed={hifz.completed.length}
+                onOpen={openFromHome}
+                onRandom={practiceRandom}
               />
             )}
             {/* Memorize and Practice stay mounted so opening the tafsir mid-review keeps your place. */}
@@ -189,7 +203,9 @@ export default function App() {
             </div>
             <div hidden={tab !== "practice"}>
               <PracticeView
+                key={practiceRun}
                 {...shared}
+                startNow={practiceRun > 0}
                 portions={hifz.portions}
                 onGrade={grade}
                 onUnderstand={understand}

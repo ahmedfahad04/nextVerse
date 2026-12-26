@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Icon from "@/components/Icon";
-import RecallCard, { GRADES } from "@/components/RecallCard";
+import PassageCard, { MethodPicker, passageLabel } from "@/components/PassageCard";
+import { GRADES } from "@/components/RecallCard";
 import SurahSelector from "@/components/SurahSelector";
 import { PageTitle, SharedProps } from "@/components/ui";
 import { Grade, HifzData, Passage, passageId, progress } from "@/lib/hifz";
@@ -50,14 +51,15 @@ export default function MemorizeView({
             {items.findIndex((i) => passageId(i) === passageId(active)) + 1} of {items.length}
           </span>
         </div>
-        <RecallCard
+        <PassageCard
           key={passageId(active)}
           {...shared}
           passage={active}
-          onGrade={(grade) => {
-            onGrade(active, grade);
-            open(remaining.find((i) => passageId(i) !== passageId(active)) ?? null);
-          }}
+          saved
+          onGrade={(grade) => onGrade(active, grade)}
+          onNext={() =>
+            open(remaining.find((i) => passageId(i) !== passageId(active)) ?? null)
+          }
           onUnderstand={() => onUnderstand(active)}
         />
       </>
@@ -131,7 +133,7 @@ export default function MemorizeView({
                     <span>
                       <span className="block font-semibold text-ink">{name(item)}</span>
                       <span className="text-sm text-muted">
-                        From ayah {item.cue}, recite {item.end - item.cue}
+                        {passageLabel(shared.settings.method, item)}
                         {!item.grade && item.surah !== current?.number && ", review"}
                       </span>
                     </span>
@@ -167,6 +169,10 @@ export default function MemorizeView({
           </p>
         )
       )}
+
+      <section className="card mt-6">
+        <MethodPicker settings={shared.settings} onChange={shared.updateSettings} />
+      </section>
 
       {current && (
         <div className="mt-6 flex gap-3 rounded-2xl bg-mist p-4 text-sm text-muted">

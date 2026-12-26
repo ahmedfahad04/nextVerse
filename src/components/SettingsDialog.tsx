@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { AyahSelect } from "@/components/SurahSelector";
 import { TafsirSelect } from "@/components/TafsirDetails";
+import { MethodPicker } from "@/components/PassageCard";
 import { FontSizeButtons } from "@/components/ui";
 import { RECITERS } from "@/lib/quran-api";
 import { AppSettings } from "@/lib/settings";
@@ -62,15 +63,16 @@ export default function SettingsDialog({
       </h2>
       <div className="space-y-4">
         <h3 className="font-display text-base text-primary">Memorizing</h3>
+        <MethodPicker settings={settings} onChange={onChange} />
         <div>
           <AyahSelect
-            label="Ayahs to recite from memory"
+            label="Ayahs in each passage"
             max={10}
             value={settings.recallCount}
             onChange={(recallCount) => onChange({ recallCount })}
           />
           <p className="mt-1 text-sm text-muted">
-            How many ayahs follow the one shown, in Memorize and Practice
+            How many ayahs you recite each time, in Memorize and Practice
           </p>
         </div>
         <Toggle

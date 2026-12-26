@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Icon from "@/components/Icon";
-import RecallCard, { GRADES } from "@/components/RecallCard";
+import PassageCard, { MethodPicker } from "@/components/PassageCard";
+import { GRADES } from "@/components/RecallCard";
 import SurahSelector, { AyahSelect } from "@/components/SurahSelector";
 import { PageTitle, SharedProps } from "@/components/ui";
 import {
@@ -24,18 +25,20 @@ const SCOPES: Array<{ id: PracticeScope; label: string }> = [
 
 export default function PracticeView({
   portions,
+  startNow,
   onGrade,
   onUnderstand,
   onAddSurahs,
   ...shared
 }: SharedProps & {
   portions: Portion[];
+  /** Open straight into a random passage */
+  startNow: boolean;
   onGrade: (passage: Passage, grade: Grade) => void;
   onUnderstand: (passage: Passage) => void;
   onAddSurahs: () => void;
 }) {
   const { surahs, settings, updateSettings } = shared;
-  const [round, setRound] = useState<{ passage: Passage; id: number } | null>(null);
   const [message, setMessage] = useState("");
 
   const scope = settings.practiceScope;
@@ -52,6 +55,11 @@ export default function PracticeView({
         : surahs.map((s) => ({ surah: s.number, from: 1, to: s.numberOfAyahs }));
   const possible = source.some((p) => p.to > p.from);
 
+  const [round, setRound] = useState<{ passage: Passage; id: number } | null>(() => {
+    const passage = startNow ? randomPassage(source, settings.recallCount) : null;
+    return passage && { passage, id: 1 };
+  });
+
   const next = () => {
     const passage = randomPassage(source, settings.recallCount);
     setRound(passage && { passage, id: (round?.id ?? 0) + 1 });
@@ -60,6 +68,7 @@ export default function PracticeView({
 
   if (round) {
     const { passage } = round;
+    const saved = isMemorized(portions, passage);
     return (
       <>
         <div className="mb-4 flex items-center justify-between gap-3">
@@ -74,18 +83,19 @@ export default function PracticeView({
         <p role="status" className={message ? "mb-4 text-center font-semibold text-primary" : "sr-only"}>
           {message}
         </p>
-        <RecallCard
+        <PassageCard
           key={`${round.id}-${passageId(passage)}`}
           {...shared}
           passage={passage}
-          onGrade={(grade) => {
+          saved={saved}
+          onGrade={(grade) => saved && onGrade(passage, grade)}
+          onNext={(grade) => {
             const label = GRADES.find((g) => g.id === grade)!.label;
-            if (isMemorized(portions, passage)) {
-              onGrade(passage, grade);
-              setMessage(`Saved as ${label}. Here is another passage.`);
-            } else {
-              setMessage(`${label}, not saved: this passage is not in My surahs. Here is another.`);
-            }
+            setMessage(
+              saved
+                ? `Saved as ${label}. Here is another passage.`
+                : `${label}, not saved: this passage is not in My surahs. Here is another.`,
+            );
             next();
           }}
           onUnderstand={() => onUnderstand(passage)}
@@ -97,9 +107,10 @@ export default function PracticeView({
   return (
     <>
       <PageTitle title="Practice">
-        Get a random ayah and recite the next {settings.recallCount} from memory.
+        Test yourself on a random passage, as often as you like.
       </PageTitle>
       <section className="card space-y-6">
+        <MethodPicker settings={settings} onChange={updateSettings} />
         <fieldset>
           <legend className="mb-2 font-semibold text-ink">Choose from</legend>
           <div className="grid grid-cols-3 gap-2">
@@ -150,7 +161,7 @@ export default function PracticeView({
         )}
 
         <AyahSelect
-          label="Ayahs to recite from memory"
+          label="Ayahs in each passage"
           max={10}
           value={settings.recallCount}
           onChange={(recallCount) => updateSettings({ recallCount })}

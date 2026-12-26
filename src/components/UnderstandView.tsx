@@ -87,10 +87,23 @@ export default function UnderstandView({
           value={settings.tafsirId}
           onChange={(tafsirId) => updateSettings({ tafsirId })}
         />
-        <button className="btn btn-quiet w-full" onClick={random}>
-          <Icon name="shuffle" />
-          Random passage from {portions.length ? "my surahs" : "the Quran"}
-        </button>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <button className="btn btn-quiet" onClick={random}>
+            <Icon name="shuffle" />
+            Random passage from {portions.length ? "my surahs" : "the Quran"}
+          </button>
+          <button
+            className="btn btn-quiet"
+            onClick={() => {
+              const others = surahs.filter((s) => s.number !== surahNumber);
+              const { number } = others[Math.floor(Math.random() * others.length)];
+              move({ surah: number, from: 1 });
+            }}
+          >
+            <Icon name="shuffle" />
+            Random surah
+          </button>
+        </div>
       </section>
 
       <section className="card mb-4">

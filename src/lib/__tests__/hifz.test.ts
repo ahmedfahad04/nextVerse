@@ -3,10 +3,13 @@ import assert from "node:assert/strict";
 import {
   emptyHifz,
   gradePassage,
+  maskedAyahs,
+  pickHidden,
   randomPassage,
   rangeToPortions,
   refreshPlan,
   reviewAyah,
+  scoreMasked,
   setPortions,
   splitPortion,
   startSurah,
@@ -117,4 +120,27 @@ test("removing a completed surah removes its reviews", () => {
   const removed = refreshPlan(setPortions(data, []), 3, "2027-01-09");
   assert.deepEqual(removed.completed, []);
   assert.equal(removed.plan.items.length, 0);
+});
+
+test("masked passages step through each ayah once, including ayah 1", () => {
+  const steps = splitPortion({ surah: 67, from: 1, to: 30 }, 4).flatMap(maskedAyahs);
+  assert.deepEqual(steps, Array.from({ length: 30 }, (_, i) => i + 1));
+});
+
+test("hidden words are distinct, in range, and never zero", () => {
+  assert.deepEqual(pickHidden(1, 33), [0]);
+  for (let words = 1; words <= 130; words++) {
+    const hidden = pickHidden(words, 80);
+    assert.equal(new Set(hidden).size, hidden.length);
+    assert.ok(hidden.length >= 1 && hidden.every((i) => i >= 0 && i < words));
+  }
+});
+
+test("points decide the grade", () => {
+  assert.deepEqual(scoreMasked(10, 0), { points: 10, percent: 100, grade: "clean" });
+  assert.equal(scoreMasked(10, 1).grade, "clean");
+  assert.equal(scoreMasked(9, 1).grade, "shaky");
+  assert.equal(scoreMasked(10, 4).grade, "shaky");
+  assert.equal(scoreMasked(10, 5).grade, "failed");
+  assert.equal(scoreMasked(3, 3).percent, 0);
 });
