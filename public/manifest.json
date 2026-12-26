@@ -1,7 +1,7 @@
 {
   "name": "nextVerse",
   "short_name": "nextVerse",
-  "description": "Your divine Quran memorization and reflection companion.",
+  "description": "One ayah leads to the next. Recall the next ayah from memory, work on the ones you struggle with, and keep what you have memorized.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f3f8f8",

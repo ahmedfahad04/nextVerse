@@ -1,6 +1,8 @@
 # nextVerse
 
-A beautiful, minimalist Quran memorization companion designed for modern learners. Practice Islamic verses with support for multiple languages, customizable fonts, and a PWA-enabled mobile experience.
+**One ayah leads to the next.**
+
+A Quran memorization app. Recall the next ayah from memory, work on the ones you struggle with, and keep what you have memorized.
 
 ## ✨ Features
 

@@ -13,8 +13,9 @@ const amiri = Amiri({ variable: "--font-amiri-text", subsets: ["arabic"], weight
 const notoBengali = Noto_Serif_Bengali({ variable: "--font-noto-bengali", subsets: ["bengali"] });
 
 export const metadata: Metadata = {
-  title: "nextVerse - Active Recall System for Quran",
-  description: "A Quran memorization helper application",
+  title: "nextVerse: One ayah leads to the next",
+  description: 
+    "A Quran memorization app. Recall the next ayah from memory, work on the ones you struggle with, and keep what you have memorized.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,

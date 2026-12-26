@@ -59,9 +59,10 @@ export default function HomeView({
         <p lang="ar" dir="rtl" className="font-arabic text-2xl leading-loose text-primary">
           بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
         </p>
-        <h1 className="mt-3 font-display text-2xl text-ink">Keep the Quran in your heart</h1>
+        <h1 className="mt-3 font-display text-2xl text-ink">One ayah leads to the next</h1>
         <p className="mx-auto mt-1 max-w-sm text-muted">
-          Memorize a few ayahs a day, and return to them before they fade.
+          Recall the next ayah from memory, work on the ones you struggle with, and keep what you have
+          memorized.
         </p>
       </section>
 
