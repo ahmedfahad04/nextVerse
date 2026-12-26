@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { Flags } from "@/components/FlagButton";
 import Icon, { IconName } from "@/components/Icon";
 import PassageCard, { MethodDetails } from "@/components/PassageCard";
@@ -36,6 +36,7 @@ export default function PracticeView({
   portions,
   flags,
   startNow,
+  modes,
   onUnderstand,
   onAddSurahs,
   ...shared
@@ -44,6 +45,8 @@ export default function PracticeView({
   flags: Flags;
   /** Open straight into a random passage */
   startNow: boolean;
+  /** The switch between the two ways to revise */
+  modes: ReactNode;
   onUnderstand: (passage: Passage) => void;
   onAddSurahs: () => void;
 }) {
@@ -139,9 +142,10 @@ export default function PracticeView({
 
   return (
     <>
-      <PageTitle title="Practice">
-        Test yourself freely. Nothing here is graded or counted.
+      <PageTitle title="Revise">
+        Test yourself on any ayahs you like. Nothing here is graded or counted.
       </PageTitle>
+      {modes}
       <MethodDetails settings={settings} onChange={updateSettings} graded={false} />
       <section className="card mt-4 space-y-6">
         {finished && (

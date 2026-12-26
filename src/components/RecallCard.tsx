@@ -4,7 +4,9 @@ import { useState } from "react";
 import AyahBlock from "@/components/AyahBlock";
 import { Flags } from "@/components/FlagButton";
 import Icon from "@/components/Icon";
+import RecordControls from "@/components/RecordControls";
 import { FontSizeButtons, Notice, SharedProps, useSurahText } from "@/components/ui";
+import { useRecorder } from "@/components/useRecorder";
 import { Grade, Passage } from "@/lib/hifz";
 
 export const GRADES: Array<{ id: Grade; label: string; hint: string; style: string }> = [
@@ -42,6 +44,7 @@ export default function RecallCard({
   const hidden = Array.from({ length: passage.end - passage.cue }, (_, i) => passage.cue + 1 + i);
   /** There is no ayah before the first, so the surah's name is the cue. */
   const opening = passage.cue === 0;
+  const recorder = useRecorder(passage.surah);
   const nameVisible = showName || revealed || opening;
 
   if (failed) {
@@ -75,8 +78,7 @@ export default function RecallCard({
             number={passage.cue}
             settings={settings}
             showNumber={nameVisible}
-            // A tafsir entry can quote the ayahs still to be recited.
-            showTafsir={revealed}
+            revealed={revealed}
             autoplay={settings.audioAutoplay}
             flags={flags}
           />
@@ -92,8 +94,42 @@ export default function RecallCard({
                 : `Recite the next ${hidden.length === 1 ? "ayah" : `${hidden.length} ayahs`} from memory`)}
           </h2>
           <p className="mb-5 mt-1 text-muted">Finish reciting before you check.</p>
-          <button className="btn btn-primary w-full" onClick={() => setRevealed(true)}>
-            Reveal and check
+          <RecordControls
+            recorder={recorder}
+            from={hidden[0]}
+            status={
+              hidden.length === 1
+                ? "Recording"
+                : `Recording ayah ${hidden.indexOf(recorder.ayah ?? hidden[0]) + 1} of ${hidden.length}`
+            }
+          >
+            <button className="btn btn-quiet flex-1" onClick={() => recorder.restart(hidden[0])}>
+              <Icon name="replay" />
+              Start again
+            </button>
+            {recorder.ayah !== null && recorder.ayah < passage.end && (
+              <button
+                className="btn btn-quiet flex-1"
+                onClick={() => recorder.next(recorder.ayah! + 1)}
+              >
+                Next ayah
+                <Icon name="chevron_right" />
+              </button>
+            )}
+          </RecordControls>
+          {recorder.ayah !== null && hidden.length > 1 && (
+            <p className="mb-3 text-sm text-muted">
+              Press Next ayah after each one to hear them separately.
+            </p>
+          )}
+          <button
+            className="btn btn-primary w-full"
+            onClick={() => {
+              recorder.finish(passage.end);
+              setRevealed(true);
+            }}
+          >
+            {recorder.ayah === null ? "Reveal and check" : "Stop and check"}
           </button>
         </section>
       ) : (

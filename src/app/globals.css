@@ -90,7 +90,7 @@ progress::-moz-progress-bar {
 }
 
 @layer components {
-  /* Practice is ungraded; a bluer shade of the same teal sets it apart. */
+  /* Free practice is ungraded; a bluer shade of the same teal sets it apart. */
   .practice-theme {
     --color-primary: #2f6690;
     --color-primary-deep: #234e70;

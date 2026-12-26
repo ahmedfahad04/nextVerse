@@ -8,6 +8,8 @@ A Quran memorization app. Recall the next ayah from memory, work on the ones you
 
 - **Home** - A dashboard with your progress and everything the app offers
 - **One Surah at a Time** - The next surah stays locked until every passage of the current one is Clean
+- **Three Clear Places** - Memorize what is new, Revise what you know, Understand what you read
+- **Record Yourself** - Record each ayah as you recite, then play it next to the Qari to compare. Recordings stay on your device
 - **Two Methods** - Recite and reveal, or Masked words
 - **Masked Words** - Go ayah by ayah with some words hidden; each word you tap costs a point, and the points set the grade (90% Clean, 60% Shaky)
 - **Active Recall** - See one ayah, recite the next 1-10 from memory, then reveal
@@ -17,7 +19,7 @@ A Quran memorization app. Recall the next ayah from memory, work on the ones you
 - **Tafsir Under Every Ayah** - Collapsible, from a named Bangla tafsir
 - **Word by Word** - Bangla or English meaning under each Arabic word
 - **12 Qaris** - Choose who recites
-- **Practice** - Ungraded, in random order or one after another, from your surahs, a range, or the whole Quran. Flag the ayahs you struggle with and practice only those
+- **Free Practice** - The second way to revise: ungraded, in random order or one after another, from your surahs, a range, or the whole Quran. Flag the ayahs you struggle with and practice only those
 - **Fonts and Text Size** - 4 Arabic fonts, adjustable size, and pinch zoom
 - **Progressive Web App** - Install as a native app on mobile devices with offline support
 - **Responsive Design** - Optimized for desktop, tablet, and mobile screens

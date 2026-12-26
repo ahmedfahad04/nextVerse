@@ -3,32 +3,26 @@
 import Icon, { IconName } from "@/components/Icon";
 import { RECITERS } from "@/lib/quran-api";
 
-export type HomeTarget = "memorize" | "practice" | "understand" | "revise" | "settings";
+export type HomeTarget = "memorize" | "understand" | "revise" | "settings";
 
 const FEATURES: Array<{ target: HomeTarget; icon: IconName; title: string; text: string }> = [
   {
     target: "memorize",
     icon: "psychology",
-    title: "Memorize",
-    text: "One surah at a time, by reciting from memory or filling in masked words.",
-  },
-  {
-    target: "practice",
-    icon: "shuffle",
-    title: "Practice",
-    text: "Test yourself on random ayahs from your surahs, a range or the whole Quran.",
-  },
-  {
-    target: "understand",
-    icon: "menu_book",
-    title: "Understand",
-    text: "Read connected ayahs with word by word meaning and Bangla tafsir.",
+    title: "Memorize something new",
+    text: "One surah at a time. Recite from memory, record yourself and compare with the Qari.",
   },
   {
     target: "revise",
     icon: "event_repeat",
-    title: "Spaced repetition",
-    text: "Random ayahs from your memorized surahs, with points to keep and win back.",
+    title: "Revise what you know",
+    text: "Spaced repetition with points, or free practice on any ayahs you like.",
+  },
+  {
+    target: "understand",
+    icon: "menu_book",
+    title: "Read and understand",
+    text: "Read connected ayahs with word by word meaning and Bangla tafsir.",
   },
   {
     target: "settings",

@@ -50,7 +50,7 @@ export default function MySurahsView({
   return (
     <>
       <PageTitle title="My surahs">
-        Tick the surahs you have memorized, in full or in part. Spaced repetition and Practice use this list.
+        Tick the surahs you have memorized, in full or in part. Revise uses this list.
       </PageTitle>
 
       <label className="block">

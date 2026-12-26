@@ -2,6 +2,7 @@
 
 import AudioPlayer from "@/components/AudioPlayer";
 import FlagButton, { Flags } from "@/components/FlagButton";
+import MyRecitation from "@/components/MyRecitation";
 import TafsirDetails from "@/components/TafsirDetails";
 import WordByWord from "@/components/WordByWord";
 import { Medallion, useLoaded } from "@/components/ui";
@@ -14,7 +15,7 @@ export default function AyahBlock({
   number,
   settings,
   showNumber = true,
-  showTafsir = true,
+  revealed = true,
   autoplay = false,
   flags,
 }: {
@@ -22,7 +23,8 @@ export default function AyahBlock({
   number: number;
   settings: AppSettings;
   showNumber?: boolean;
-  showTafsir?: boolean;
+  /** False while the next ayahs are still to be recited: a tafsir or a recording can contain them. */
+  revealed?: boolean;
   autoplay?: boolean;
   /** Adds a button to mark the ayah as difficult */
   flags?: Flags;
@@ -103,7 +105,8 @@ export default function AyahBlock({
           )}
         </div>
       </div>
-      {showTafsir && (
+      {revealed && <MyRecitation surah={text.surah} ayah={number} />}
+      {revealed && (
         <TafsirDetails
           key={`${text.surah}:${number}`}
           surah={text.surah}

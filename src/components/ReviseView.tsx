@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import Icon from "@/components/Icon";
 import MySurahsView from "@/components/MySurahsView";
 import PassageCard, { MethodDetails } from "@/components/PassageCard";
@@ -21,6 +21,8 @@ import {
 /** One challenge: from a random ayah onwards until the surah ends. */
 interface Round {
   question: Passage;
+  /** The first ayah that was asked for */
+  from: number;
   id: number;
   asked: number;
   clean: number;
@@ -31,6 +33,7 @@ interface Round {
 /** Spaced repetition: random ayahs from memorized surahs, one point per ayah. */
 export default function ReviseView({
   hifz,
+  modes,
   editing,
   onEdit,
   onChangeSurahs,
@@ -40,6 +43,8 @@ export default function ReviseView({
   ...shared
 }: SharedProps & {
   hifz: HifzData;
+  /** The switch between the two ways to revise */
+  modes: ReactNode;
   /** Showing the list of memorized surahs instead of the points */
   editing: boolean;
   onEdit: (editing: boolean) => void;
@@ -61,7 +66,14 @@ export default function ReviseView({
     const question = pickRevision(hifz, localDay(), round?.question);
     setMessage("");
     setRound(
-      question && { question, id: (round?.id ?? 0) + 1, asked: 0, clean: 0, resting: false },
+      question && {
+        question,
+        from: question.end,
+        id: (round?.id ?? 0) + 1,
+        asked: 0,
+        clean: 0,
+        resting: false,
+      },
     );
     window.scrollTo(0, 0);
   };
@@ -69,6 +81,7 @@ export default function ReviseView({
     const next = followingQuestion(hifz, current.question);
     setRound({
       question: next ?? current.question,
+      from: current.from,
       id: current.id + 1,
       asked: current.asked + 1,
       clean: current.clean + (grade === "clean" ? 1 : 0),
@@ -117,6 +130,15 @@ export default function ReviseView({
             <button className="btn btn-quiet" onClick={start}>
               <Icon name="shuffle" />
               New random ayah
+            </button>
+            <button
+              className="btn btn-quiet sm:col-span-2"
+              onClick={() =>
+                onUnderstand({ surah: question.surah, cue: round.from, end: question.end })
+              }
+            >
+              <Icon name="headphones" />
+              Read and listen back
             </button>
           </div>
         </section>
@@ -170,9 +192,10 @@ export default function ReviseView({
 
   return (
     <>
-      <PageTitle title="Spaced repetition">
+      <PageTitle title="Revise">
         Start from a random ayah you have memorized and keep going to the end of its surah.
       </PageTitle>
+      {modes}
 
       {total === 0 ? (
         <section className="card">
@@ -203,10 +226,7 @@ export default function ReviseView({
               {due > 0 ? `${due} ${due === 1 ? "ayah" : "ayahs"} due today. ` : ""}
               Each memorized ayah is 1 point. Failed loses it, and a Clean recall wins it back.
             </p>
-            <button
-              className="btn btn-primary mt-4 w-full"
-              onClick={start}
-            >
+            <button className="btn btn-primary mt-4 w-full" onClick={start}>
               <Icon name="shuffle" />
               Start from a random ayah
             </button>

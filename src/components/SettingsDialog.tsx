@@ -89,7 +89,7 @@ export default function SettingsDialog({
               onChange={(recallCount) => onChange({ recallCount })}
             />
             <p className="mt-1 text-sm text-muted">
-              How many ayahs you recite each time, in Memorize and Practice
+              How many ayahs you recite each time, in Memorize and Free practice
             </p>
           </div>
           <Toggle

@@ -4,8 +4,10 @@ import { useState } from "react";
 import AyahBlock from "@/components/AyahBlock";
 import FlagButton, { Flags } from "@/components/FlagButton";
 import Icon from "@/components/Icon";
+import RecordControls from "@/components/RecordControls";
 import { GRADES } from "@/components/RecallCard";
 import { FontSizeButtons, Notice, SharedProps, useLoaded } from "@/components/ui";
+import { useRecorder } from "@/components/useRecorder";
 import { Grade, Passage, maskedAyahs, pickHidden, scoreMasked } from "@/lib/hifz";
 import { getSurahText, getWords } from "@/lib/quran-api";
 
@@ -40,6 +42,7 @@ function Attempt({
   const { surah: surahNumber, cue, end } = passage;
   const [step, setStep] = useState(0);
   const [showName, setShowName] = useState(settings.showDetails);
+  const recorder = useRecorder(surahNumber);
   /** Revealed word positions for each step */
   const [revealed, setRevealed] = useState<number[][]>([]);
 
@@ -140,6 +143,8 @@ function Attempt({
     });
   const advance = () => {
     if (last && graded) onGrade?.(score.grade);
+    if (last) recorder.finish();
+    else recorder.next(ayahs[step + 1].number);
     setStep(step + 1);
     window.scrollTo(0, 0);
   };
@@ -218,6 +223,11 @@ function Attempt({
           ? "Recite the whole ayah, then go on. Tap a hidden word only if you are stuck: it costs 1 point."
           : "Recite the whole ayah, then go on. Tap a hidden word whenever you need it."}
       </p>
+      <RecordControls recorder={recorder} from={ayah.number} status="Recording this ayah">
+        <button className="btn btn-quiet flex-1" onClick={() => recorder.finish()}>
+          Stop recording
+        </button>
+      </RecordControls>
       <div className="flex gap-3">
         {flags && (
           <FlagButton flags={flags} surah={surahNumber} ayah={ayah.number} label="this ayah" />

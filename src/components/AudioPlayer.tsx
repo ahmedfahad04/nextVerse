@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 /** The one recitation allowed to play at a time. */
 let playing: HTMLAudioElement | null = null;
 
+export const pauseAudio = () => playing?.pause();
+
 export default function AudioPlayer({
   url,
   label,

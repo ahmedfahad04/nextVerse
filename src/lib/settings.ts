@@ -26,6 +26,8 @@ export interface AppSettings {
   wordMeaning: "off" | WordLanguage;
   /** Where Practice picks passages from */
   practiceScope: PracticeScope;
+  /** Revise with points on memorized surahs, or freely on anything */
+  reviseMode: "points" | "free";
   practiceOrder: "random" | "serial";
   /** Where practice in order left off */
   practicePlace: { surah: number; cue: number } | null;
@@ -57,6 +59,7 @@ export const defaultSettings: AppSettings = {
   selectedReciterId: 7,
   wordMeaning: "bn",
   practiceScope: "mine",
+  reviseMode: "points",
   practiceOrder: "random",
   practicePlace: null,
   rangeStart: 1,

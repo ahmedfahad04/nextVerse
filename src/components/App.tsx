@@ -7,6 +7,7 @@ import Icon from "@/components/Icon";
 import MemorizeView from "@/components/MemorizeView";
 import PracticeView from "@/components/PracticeView";
 import ReviseView from "@/components/ReviseView";
+import { stopRecording } from "@/components/useRecorder";
 import SettingsDialog from "@/components/SettingsDialog";
 import UnderstandView from "@/components/UnderstandView";
 import { Notice } from "@/components/ui";
@@ -45,9 +46,14 @@ import { Surah } from "@/types/quran";
 const TABS = [
   { id: "home", label: "Home", icon: "home" },
   { id: "memorize", label: "Memorize", icon: "psychology" },
-  { id: "practice", label: "Practice", icon: "shuffle" },
-  { id: "understand", label: "Understand", icon: "menu_book" },
   { id: "revise", label: "Revise", icon: "event_repeat" },
+  { id: "understand", label: "Understand", icon: "menu_book" },
+] as const;
+
+/** Two ways to revise: points on what is memorized, or anything without points. */
+const REVISE_MODES = [
+  { id: "points", label: "Spaced repetition" },
+  { id: "free", label: "Free practice" },
 ] as const;
 
 type Tab = (typeof TABS)[number]["id"];
@@ -135,12 +141,16 @@ export default function App() {
 
   const goTo = (next: Tab) => {
     document.querySelectorAll("audio").forEach((audio) => audio.pause());
+    stopRecording();
     setTab(next);
     window.scrollTo(0, 0);
   };
 
-  const openFromHome = (target: HomeTarget) =>
-    target === "settings" ? setSettingsOpen(true) : goTo(target);
+  const openFromHome = (target: HomeTarget) => {
+    if (target === "settings") return setSettingsOpen(true);
+    if (target === "revise") updateSettings({ reviseMode: "points" });
+    goTo(target);
+  };
 
   const practiceRandom = () => {
     // With nothing listed yet, a random ayah has to come from the whole Quran.
@@ -148,11 +158,12 @@ export default function App() {
       (settings.practiceScope === "mine" && hifz.portions.length === 0) ||
       (settings.practiceScope === "flagged" && hifz.flagged.length === 0);
     updateSettings({
+      reviseMode: "free",
       practiceOrder: "random",
       practiceScope: empty ? "all" : settings.practiceScope,
     });
     setPracticeRun(practiceRun + 1);
-    goTo("practice");
+    goTo("revise");
   };
 
   const understand = (passage: Passage) => {
@@ -161,6 +172,21 @@ export default function App() {
     goTo("understand");
   };
 
+  const free = settings.reviseMode === "free";
+  const modes = (
+    <div role="group" aria-label="Way to revise" className="mb-4 grid grid-cols-2 gap-2">
+      {REVISE_MODES.map((m) => (
+        <button
+          key={m.id}
+          className="btn btn-choice"
+          aria-pressed={settings.reviseMode === m.id}
+          onClick={() => updateSettings({ reviseMode: m.id })}
+        >
+          {m.label}
+        </button>
+      ))}
+    </div>
+  );
   const shared = { surahs, settings, updateSettings };
   const more = refreshPlan(hifz, settings.recallCount, localDay(), { extra: 3 });
   const scores = revisionScores(hifz);
@@ -215,7 +241,7 @@ export default function App() {
                 onRandom={practiceRandom}
               />
             )}
-            {/* Memorize, Practice and Revise stay mounted so opening the tafsir mid-review keeps your place. */}
+            {/* Memorize and both ways to revise stay mounted so opening the tafsir mid-review keeps your place. */}
             <div hidden={tab !== "memorize"}>
               <MemorizeView
                 {...shared}
@@ -227,10 +253,11 @@ export default function App() {
                 onMore={() => setHifz(more)}
               />
             </div>
-            <div hidden={tab !== "practice"} className="practice-theme">
+            <div hidden={tab !== "revise" || !free} className="practice-theme">
               <PracticeView
                 key={practiceRun}
                 {...shared}
+                modes={modes}
                 startNow={practiceRun > 0}
                 portions={hifz.portions}
                 flags={{
@@ -240,13 +267,15 @@ export default function App() {
                 onUnderstand={understand}
                 onAddSurahs={() => {
                   setEditingSurahs(true);
+                  updateSettings({ reviseMode: "points" });
                   goTo("revise");
                 }}
               />
             </div>
-            <div hidden={tab !== "revise"}>
+            <div hidden={tab !== "revise" || free}>
               <ReviseView
                 {...shared}
+                modes={modes}
                 hifz={hifz}
                 editing={editingSurahs}
                 onEdit={(editing) => {
@@ -284,7 +313,7 @@ export default function App() {
               onClick={() => goTo(t.id)}
               aria-current={tab === t.id ? "page" : undefined}
               className={`relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold ${
-                t.id === "practice" ? "practice-theme " : ""
+                t.id === "revise" && free ? "practice-theme " : ""
               }${
                 tab === t.id
                   ? "bg-mist text-primary"
