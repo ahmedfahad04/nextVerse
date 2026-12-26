@@ -66,6 +66,8 @@ export default function RecallCard({
           number={passage.cue}
           settings={settings}
           showNumber={nameVisible}
+          // A tafsir entry can quote the ayahs still to be recited.
+          showTafsir={revealed}
           autoplay={settings.audioAutoplay}
         />
       </section>
@@ -106,7 +108,7 @@ export default function RecallCard({
               ))}
             </div>
             <button className="btn btn-quiet mt-4 w-full" onClick={onUnderstand}>
-              Read the meaning and tafsir
+              Read these ayahs together
             </button>
           </section>
         </>

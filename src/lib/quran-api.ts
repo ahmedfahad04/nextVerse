@@ -1,4 +1,4 @@
-import { Surah, ArabicAyah, VerseWithTranslation, Translation, VerseRecitation, VerseRecitationResponse, ChapterRecitation, Reciter, SurahText, Tafsir } from "@/types/quran";
+import { Surah, ArabicAyah, VerseWithTranslation, Translation, VerseRecitation, VerseRecitationResponse, ChapterRecitation, Reciter, SurahText, Tafsir, Word } from "@/types/quran";
 
 const ALQURAN_API = "https://api.alquran.cloud/v1";
 const QURAN_COM_API = "https://api.quran.com/api/v4";
@@ -230,7 +230,7 @@ export async function getVerseRecitationByKey(
 
 // Whole-surah text, used for recall and connected reading
 
-const surahTextCache = new Map<number, Promise<SurahText>>();
+const surahTextCache = new Map<string, Promise<SurahText>>();
 
 async function getJson(url: string) {
   const res = await fetch(url);
@@ -240,14 +240,14 @@ async function getJson(url: string) {
 
 async function fetchSurahText(surah: number): Promise<SurahText> {
   const [arabic, bengali] = await Promise.all([
-    getJson(`${ALQURAN_API}/surah/${surah}/ar.alafasy`),
+    getJson(`${ALQURAN_API}/surah/${surah}/quran-uthmani`),
     // The Arabic is still useful if only the translation is unavailable.
     getJson(`${QURAN_COM_API}/quran/translations/161?chapter_number=${surah}`).catch(
       () => null,
     ),
   ]);
   const translations: Translation[] = bengali?.translations ?? [];
-  const ayahs: Array<{ numberInSurah: number; text: string; audio: string }> =
+  const ayahs: Array<{ numberInSurah: number; text: string }> =
     arabic.data.ayahs;
 
   // The API prefixes ayah 1 with the Bismillah, which is only an ayah of its
@@ -263,21 +263,14 @@ async function fetchSurahText(surah: number): Promise<SurahText> {
     return {
       number: ayah.numberInSurah,
       text,
-      audio: ayah.audio,
       bengali: translations[index] ? htmlToParagraphs(translations[index].text).join(" ") : null,
     };
   });
-  return { bismillah, ayahs: result };
+  return { surah, bismillah, ayahs: result };
 }
 
 export function getSurahText(surah: number): Promise<SurahText> {
-  let request = surahTextCache.get(surah);
-  if (!request) {
-    request = fetchSurahText(surah);
-    surahTextCache.set(surah, request);
-    request.catch(() => surahTextCache.delete(surah));
-  }
-  return request;
+  return cached(surahTextCache, String(surah), () => fetchSurahText(surah));
 }
 
 /** Plain-text paragraphs from API HTML, so no remote markup is ever injected. */
@@ -299,31 +292,93 @@ export const BANGLA_TAFSIRS = [
   { id: 165, name: "তাফসীর আহসানুল বায়ান", english: "Tafsir Ahsanul Bayaan" },
 ];
 
-/**
- * Tafsir for connected ayahs. Some tafsirs explain several ayahs in one entry;
- * those are returned once with every ayah they cover.
- */
-export async function getTafsirs(
-  tafsirId: number,
+const tafsirCache = new Map<string, Promise<Tafsir>>();
+const wordCache = new Map<string, Promise<Word[]>>();
+const audioCache = new Map<string, Promise<string[]>>();
+
+/** Share one request per key, and forget it if it fails so a retry can work. */
+function cached<T>(cache: Map<string, Promise<T>>, key: string, load: () => Promise<T>) {
+  let request = cache.get(key);
+  if (!request) {
+    request = load();
+    cache.set(key, request);
+    request.catch(() => cache.delete(key));
+  }
+  return request;
+}
+
+/** Tafsir of one ayah. Some entries explain several ayahs; `ayahs` lists them all. */
+export function getTafsir(tafsirId: number, surah: number, ayah: number): Promise<Tafsir> {
+  return cached(tafsirCache, `${tafsirId}/${surah}:${ayah}`, async () => {
+    const { tafsir } = await getJson(
+      `${QURAN_COM_API}/tafsirs/${tafsirId}/by_ayah/${surah}:${ayah}`,
+    );
+    const ayahs = Object.keys(tafsir.verses ?? {})
+      .map((key) => Number(key.split(":")[1]))
+      .sort((a, b) => a - b);
+    return {
+      ayahs: ayahs.length ? ayahs : [ayah],
+      paragraphs: htmlToParagraphs(tafsir.text ?? ""),
+    };
+  });
+}
+
+export type WordLanguage = "bn" | "en";
+
+export function getWords(surah: number, ayah: number, language: WordLanguage): Promise<Word[]> {
+  return cached(wordCache, `${language}/${surah}:${ayah}`, async () => {
+    const { verse } = await getJson(
+      `${QURAN_COM_API}/verses/by_key/${surah}:${ayah}?language=${language}&words=true&word_fields=text_uthmani`,
+    );
+    const words: Array<{
+      char_type_name: string;
+      text_uthmani: string;
+      translation: { text: string | null };
+    }> = verse.words;
+    return words
+      .filter((w) => w.char_type_name === "word")
+      .map((w) => ({
+        arabic: w.text_uthmani,
+        // Quotes that open on one word and close on another read as noise here.
+        meaning: (w.translation.text ?? "").replace(/["“”]/g, "").trim(),
+      }));
+  });
+}
+
+/** Qaris with ayah-by-ayah audio for the whole Quran (Quran.com recitation IDs) */
+export const RECITERS = [
+  { id: 7, name: "Mishari Rashid al-Afasy" },
+  { id: 2, name: "AbdulBaset AbdulSamad (Murattal)" },
+  { id: 1, name: "AbdulBaset AbdulSamad (Mujawwad)" },
+  { id: 3, name: "Abdur-Rahman as-Sudais" },
+  { id: 4, name: "Abu Bakr al-Shatri" },
+  { id: 5, name: "Hani ar-Rifai" },
+  { id: 6, name: "Mahmoud Khalil al-Husary" },
+  { id: 12, name: "Mahmoud Khalil al-Husary (Muallim, for learning)" },
+  { id: 9, name: "Mohamed Siddiq al-Minshawi (Murattal)" },
+  { id: 8, name: "Mohamed Siddiq al-Minshawi (Mujawwad)" },
+  { id: 11, name: "Mohamed al-Tablawi" },
+  { id: 10, name: "Saud ash-Shuraym" },
+];
+
+export async function getAyahAudio(
   surah: number,
-  from: number,
-  to: number,
-): Promise<Tafsir[]> {
-  const entries = await Promise.all(
-    Array.from({ length: to - from + 1 }, async (_, i) => {
-      const { tafsir } = await getJson(
-        `${QURAN_COM_API}/tafsirs/${tafsirId}/by_ayah/${surah}:${from + i}`,
-      );
-      const ayahs = Object.keys(tafsir.verses ?? {})
-        .map((key) => Number(key.split(":")[1]))
-        .sort((a, b) => a - b);
-      return {
-        ayahs: ayahs.length ? ayahs : [from + i],
-        paragraphs: htmlToParagraphs(tafsir.text ?? ""),
-      };
-    }),
-  );
-  return entries.filter(
-    (entry, i) => entries.findIndex((e) => e.ayahs[0] === entry.ayahs[0]) === i,
-  );
+  ayah: number,
+  reciterId: number,
+): Promise<string> {
+  const urls = await cached(audioCache, `${reciterId}/${surah}`, async () => {
+    const { audio_files } = await getJson(
+      `${QURAN_COM_API}/recitations/${reciterId}/by_chapter/${surah}?per_page=300`,
+    );
+    const files: Array<{ verse_key: string; url: string }> = audio_files;
+    const byAyah: string[] = [];
+    for (const { verse_key, url } of files) {
+      byAyah[Number(verse_key.split(":")[1])] = url.startsWith("//")
+        ? `https:${url}`
+        : `https://verses.quran.com/${url}`;
+    }
+    return byAyah;
+  });
+  if (!urls[ayah]) throw new Error(`No audio for ${surah}:${ayah}`);
+  return urls[ayah];
 }

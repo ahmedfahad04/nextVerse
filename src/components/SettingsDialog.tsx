@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { AyahSelect } from "@/components/SurahSelector";
+import { TafsirSelect } from "@/components/TafsirDetails";
 import { FontSizeButtons } from "@/components/ui";
+import { RECITERS } from "@/lib/quran-api";
 import { AppSettings } from "@/lib/settings";
 
 function Toggle({
@@ -58,24 +61,71 @@ export default function SettingsDialog({
         Settings
       </h2>
       <div className="space-y-4">
-        <Toggle
-          label="Bangla translation"
-          hint="Show the meaning under each ayah"
-          checked={settings.showBengali}
-          onChange={(showBengali) => onChange({ showBengali })}
-        />
+        <h3 className="font-display text-base text-primary">Memorizing</h3>
+        <div>
+          <AyahSelect
+            label="Ayahs to recite from memory"
+            max={10}
+            value={settings.recallCount}
+            onChange={(recallCount) => onChange({ recallCount })}
+          />
+          <p className="mt-1 text-sm text-muted">
+            How many ayahs follow the one shown, in Memorize and Practice
+          </p>
+        </div>
         <Toggle
           label="Show surah name during recall"
           hint="Turn off for a harder test"
           checked={settings.showDetails}
           onChange={(showDetails) => onChange({ showDetails })}
         />
+
+        <h3 className="border-t border-line pt-4 font-display text-base text-primary">Recitation</h3>
+        <label className="block">
+          <span className="field-label">Qari</span>
+          <select
+            className="field"
+            value={settings.selectedReciterId}
+            onChange={(e) => onChange({ selectedReciterId: Number(e.target.value) })}
+          >
+            {RECITERS.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <Toggle
           label="Play audio automatically"
           hint="Recite the shown ayah when it opens"
           checked={settings.audioAutoplay}
           onChange={(audioAutoplay) => onChange({ audioAutoplay })}
         />
+
+        <h3 className="border-t border-line pt-4 font-display text-base text-primary">Meaning</h3>
+        <label className="block">
+          <span className="field-label">Word by word meaning</span>
+          <select
+            className="field"
+            value={settings.wordMeaning}
+            onChange={(e) =>
+              onChange({ wordMeaning: e.target.value as AppSettings["wordMeaning"] })
+            }
+          >
+            <option value="bn">Bangla</option>
+            <option value="en">English</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+        <Toggle
+          label="Bangla translation"
+          hint="Show the full meaning under each ayah"
+          checked={settings.showBengali}
+          onChange={(showBengali) => onChange({ showBengali })}
+        />
+        <TafsirSelect value={settings.tafsirId} onChange={(tafsirId) => onChange({ tafsirId })} />
+
+        <h3 className="border-t border-line pt-4 font-display text-base text-primary">Text</h3>
         <label className="block">
           <span className="field-label">Arabic font</span>
           <select

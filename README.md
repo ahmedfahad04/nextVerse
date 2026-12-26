@@ -6,10 +6,13 @@ A beautiful, minimalist Quran memorization companion designed for modern learner
 
 - **Home** - Start with a random ayah, then move by previous/next, surah or ayah
 - **One Surah at a Time** - The next surah stays locked until every passage of the current one is Clean
-- **Active Recall** - See one ayah, recite the next 3-5 from memory, then reveal
+- **Active Recall** - See one ayah, recite the next 1-10 from memory, then reveal
 - **My Surahs** - Tick any surahs you have memorized, in full or in part
 - **Grading and Daily Reviews** - Grade Clean / Shaky / Failed; 3 passages are due each day
-- **Understand** - Read 1-5 connected ayahs with a named Bangla tafsir
+- **Understand** - Read 1-5 connected ayahs together
+- **Tafsir Under Every Ayah** - Collapsible, from a named Bangla tafsir
+- **Word by Word** - Bangla or English meaning under each Arabic word
+- **12 Qaris** - Choose who recites
 - **Practice Scope** - Random passages from your surahs, a range, or the whole Quran
 - **Fonts and Text Size** - 4 Arabic fonts, adjustable size, and pinch zoom
 - **Progressive Web App** - Install as a native app on mobile devices with offline support
@@ -59,7 +62,10 @@ Once installed, the app works offline with cached Quranic data.
 
 ### Settings
 
-- **Bangla translation** - Show or hide the translation
+- **Ayahs to recite from memory** - 1 to 10
+- **Qari** - Whose recitation plays
+- **Word by word meaning** - Bangla, English or off
+- **Bangla translation and tafsir** - Show or hide the translation, choose the tafsir
 - **Show surah name during recall** - Off by default for a harder test
 - **Play audio automatically** - Recite the shown ayah when it opens
 - **Arabic font and text size**

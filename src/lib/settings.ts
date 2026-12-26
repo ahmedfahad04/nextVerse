@@ -3,6 +3,7 @@
  * Handles all localStorage operations for user preferences
  */
 
+import type { WordLanguage } from "@/lib/quran-api";
 import type { Surah } from "@/types/quran";
 
 export type PracticeScope = "mine" | "range" | "all";
@@ -24,7 +25,10 @@ export interface AppSettings {
   showDetails: boolean;
   arabicFont: string;
   fontSize: number;
+  /** Quran.com recitation ID */
   selectedReciterId: number;
+  /** Meaning shown under each Arabic word */
+  wordMeaning: "off" | WordLanguage;
   /** Where Practice picks passages from */
   practiceScope: PracticeScope;
   rangeStart: number;
@@ -32,7 +36,7 @@ export interface AppSettings {
   rangeStartAyat: number;
   rangeEndAyat: number;
   audioAutoplay: boolean;
-  /** Ayahs to recite from memory after the shown one (3-5) */
+  /** Ayahs to recite from memory after the shown one (1-10) */
   recallCount: number;
   /** Quran.com tafsir resource ID */
   tafsirId: number;
@@ -50,7 +54,8 @@ export const defaultSettings: AppSettings = {
   showDetails: false,
   arabicFont: "font-arabic",
   fontSize: 26,
-  selectedReciterId: 4,
+  selectedReciterId: 7,
+  wordMeaning: "bn",
   practiceScope: "mine",
   rangeStart: 1,
   rangeEnd: 114,
@@ -61,7 +66,7 @@ export const defaultSettings: AppSettings = {
   tafsirId: 166,
   lastAyah: null,
   reading: { surah: 1, from: 1, count: 5 },
-  version: 2,
+  version: 3,
 };
 
 /**
@@ -86,6 +91,10 @@ export function loadSettings(): AppSettings {
     if (!parsed.version) {
       // 32 was the old default size, so move it to the new smaller one.
       if (parsed.fontSize === 32) parsed.fontSize = defaultSettings.fontSize;
+    }
+    if ((parsed.version ?? 0) < 3) {
+      // Al-Afasy was stored under the wrong ID before the Qari could be chosen.
+      parsed.selectedReciterId = defaultSettings.selectedReciterId;
       parsed.version = defaultSettings.version;
     }
     return { ...defaultSettings, ...parsed };

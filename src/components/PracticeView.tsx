@@ -149,21 +149,12 @@ export default function PracticeView({
           </div>
         )}
 
-        <fieldset>
-          <legend className="mb-2 font-semibold text-ink">Ayahs to recite</legend>
-          <div className="grid grid-cols-3 gap-2">
-            {[3, 4, 5].map((n) => (
-              <button
-                key={n}
-                aria-pressed={settings.recallCount === n}
-                className="btn btn-choice"
-                onClick={() => updateSettings({ recallCount: n })}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
-        </fieldset>
+        <AyahSelect
+          label="Ayahs to recite from memory"
+          max={10}
+          value={settings.recallCount}
+          onChange={(recallCount) => updateSettings({ recallCount })}
+        />
 
         {possible ? (
           <button

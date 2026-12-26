@@ -17,12 +17,15 @@ export default function AudioPlayer({
 }) {
   const ref = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [lowQuality, setLowQuality] = useState(false);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const audio = ref.current;
+    // Memorize and Practice stay mounted while hidden; they must not start playing.
+    if (autoplay && audio?.parentElement?.offsetParent) audio.play().catch(() => {});
     return () => audio?.pause();
+    // Only on first appearance: later setting changes should not start playback.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const toggle = () => {
@@ -38,9 +41,8 @@ export default function AudioPlayer({
     <>
       <audio
         ref={ref}
-        src={lowQuality ? url.replace("/128/", "/64/") : url}
+        src={url}
         preload="none"
-        autoPlay={autoplay}
         onPlay={(e) => {
           if (playing !== e.currentTarget) playing?.pause();
           playing = e.currentTarget;
@@ -49,8 +51,7 @@ export default function AudioPlayer({
         onPause={() => setIsPlaying(false)}
         onError={() => {
           setIsPlaying(false);
-          if (lowQuality) setFailed(true);
-          else setLowQuality(true);
+          setFailed(true);
         }}
       />
       <button className="btn btn-quiet" onClick={toggle} aria-label={`${isPlaying ? "Pause" : "Listen to"} ${label}`}>

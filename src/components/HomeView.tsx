@@ -159,7 +159,7 @@ function Reader({
           className="mt-3 min-h-11 cursor-pointer text-sm font-semibold text-primary underline underline-offset-4"
           onClick={() => onUnderstand(place)}
         >
-          Read with Bangla tafsir
+          Read with the ayahs that follow
         </button>
       </section>
 

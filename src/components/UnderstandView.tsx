@@ -3,21 +3,20 @@
 import AyahBlock from "@/components/AyahBlock";
 import Icon from "@/components/Icon";
 import SurahSelector, { AyahSelect } from "@/components/SurahSelector";
+import { TafsirSelect } from "@/components/TafsirDetails";
 import {
   FontSizeButtons,
   Notice,
   PageTitle,
   SharedProps,
-  useLoaded,
   useSurahText,
 } from "@/components/ui";
 import { Reading } from "@/lib/settings";
 import { Portion, randomPassage } from "@/lib/hifz";
-import { BANGLA_TAFSIRS, getTafsirs } from "@/lib/quran-api";
 
 const span = (from: number, to: number) => (from === to ? `${from}` : `${from}–${to}`);
 
-/** Read 1-5 connected ayahs together, followed by a named Bangla tafsir. */
+/** Read 1-5 connected ayahs together, each with a collapsible Bangla tafsir. */
 export default function UnderstandView({
   surahs,
   settings,
@@ -33,12 +32,8 @@ export default function UnderstandView({
   const { surah: surahNumber, from, count } = reading;
   const surah = surahs.find((s) => s.number === surahNumber)!;
   const to = Math.min(from + count - 1, surah.numberOfAyahs);
-  const source = BANGLA_TAFSIRS.find((t) => t.id === settings.tafsirId) ?? BANGLA_TAFSIRS[0];
 
   const text = useSurahText(surahNumber);
-  const tafsir = useLoaded(`${source.id}/${surahNumber}:${from}-${to}`, () =>
-    getTafsirs(source.id, surahNumber, from, to),
-  );
 
   const move = (next: Partial<Reading>) => {
     onChange({ ...reading, ...next });
@@ -63,7 +58,7 @@ export default function UnderstandView({
 
   return (
     <>
-      <PageTitle title="Understand">Read connected ayahs together with a Bangla tafsir.</PageTitle>
+      <PageTitle title="Understand">Read connected ayahs together. Open the tafsir under any ayah.</PageTitle>
 
       <section className="card mb-4 space-y-4">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_7rem_8rem]">
@@ -88,20 +83,10 @@ export default function UnderstandView({
             onChange={(n) => onChange({ ...reading, count: n })}
           />
         </div>
-        <label className="block">
-          <span className="field-label">Bangla tafsir</span>
-          <select
-            className="field font-bengali"
-            value={source.id}
-            onChange={(e) => updateSettings({ tafsirId: Number(e.target.value) })}
-          >
-            {BANGLA_TAFSIRS.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name} ({t.english})
-              </option>
-            ))}
-          </select>
-        </label>
+        <TafsirSelect
+          value={settings.tafsirId}
+          onChange={(tafsirId) => updateSettings({ tafsirId })}
+        />
         <button className="btn btn-quiet w-full" onClick={random}>
           <Icon name="shuffle" />
           Random passage from {portions.length ? "my surahs" : "the Quran"}
@@ -128,43 +113,6 @@ export default function UnderstandView({
               <div key={n} className="py-5 first:pt-0 last:pb-0">
                 <AyahBlock text={text.data!} number={n} settings={settings} />
               </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="card mb-4">
-        <h2 lang="bn" className="font-bengali font-display text-lg text-ink">
-          {source.name}
-        </h2>
-        <p className="mb-4 text-sm text-muted">{source.english}, from Quran.com</p>
-        {tafsir.failed ? (
-          <Notice onRetry={tafsir.retry}>Could not load the tafsir. Check your internet connection.</Notice>
-        ) : !tafsir.data ? (
-          <p className="py-10 text-center">Loading tafsir…</p>
-        ) : (
-          <div className="space-y-3">
-            {tafsir.data.map((entry, index) => (
-              <details
-                key={`${source.id}/${surahNumber}:${entry.ayahs[0]}`}
-                open={index === 0}
-                className="rounded-2xl border border-line px-4"
-              >
-                <summary className="min-h-12 cursor-pointer py-3 font-semibold text-ink">
-                  Tafsir of ayah {span(entry.ayahs[0], entry.ayahs[entry.ayahs.length - 1])}
-                </summary>
-                <div
-                  lang="bn"
-                  className="font-bengali space-y-3 break-words pb-4 leading-loose text-ink"
-                  style={{ fontSize: Math.max(14, settings.fontSize * 0.54) }}
-                >
-                  {entry.paragraphs.length ? (
-                    entry.paragraphs.map((p, i) => <p key={i}>{p}</p>)
-                  ) : (
-                    <p lang="en">This tafsir has no entry for this ayah. Try another tafsir above.</p>
-                  )}
-                </div>
-              </details>
             ))}
           </div>
         )}

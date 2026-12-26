@@ -82,12 +82,12 @@ export interface Reciter {
 }
 
 export interface SurahText {
+  surah: number;
   /** Opening Bismillah when it is not itself an ayah */
   bismillah: string | null;
   ayahs: Array<{
     number: number;
     text: string;
-    audio: string;
     bengali: string | null;
   }>;
 }
@@ -95,4 +95,9 @@ export interface SurahText {
 export interface Tafsir {
   ayahs: number[];
   paragraphs: string[];
+}
+
+export interface Word {
+  arabic: string;
+  meaning: string;
 }
