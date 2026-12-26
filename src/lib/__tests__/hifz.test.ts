@@ -250,3 +250,15 @@ test("flagged ayahs are practised one by one, from the ayah before", () => {
   assert.deepEqual(randomFlagged(["67:1"], all[0]), all[0]);
   assert.equal(randomFlagged([], null), null);
 });
+
+test("a longer passage length never leaves the current surah without a next step", () => {
+  let data = refreshPlan(startSurah(emptyHifz(), 114, 6), 3, day);
+  data = gradePassage(data, data.plan.items[0], "clean", day);
+  data = refreshPlan(data, 5, day, { rebuild: true });
+  // 1-4 is Clean but 1-6 is not, so there is still something to recite.
+  const more = refreshPlan(data, 5, day, { extra: 3 });
+  const open = more.plan.items.filter((i) => !i.grade);
+  assert.deepEqual(open, [{ surah: 114, cue: 1, end: 6 }]);
+  data = gradePassage(more, open[0], "clean", day);
+  assert.deepEqual(data.completed, [114]);
+});

@@ -169,3 +169,47 @@ progress::-moz-progress-bar {
   background: var(--color-primary);
   border-radius: 3px;
 }
+
+/* Sparkles after a Clean passage or a finished surah */
+.celebration {
+  animation: celebrate var(--time) ease both;
+}
+
+.sparkle {
+  animation: sparkle calc(var(--time) * 0.75) ease-out both;
+}
+
+@keyframes celebrate {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  85% {
+    opacity: 1;
+  }
+}
+
+@keyframes sparkle {
+  0% {
+    transform: translate(-50%, 0) scale(0);
+  }
+  40% {
+    transform: translate(calc(-50% + var(--x)), var(--y)) scale(1) rotate(45deg);
+  }
+  60% {
+    transform: translate(calc(-50% + var(--x)), var(--y)) scale(0.6) rotate(70deg);
+  }
+  75% {
+    transform: translate(calc(-50% + var(--x)), var(--y)) scale(1) rotate(90deg);
+  }
+  100% {
+    transform: translate(calc(-50% + var(--x)), var(--y)) scale(0) rotate(120deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sparkle {
+    display: none;
+  }
+}

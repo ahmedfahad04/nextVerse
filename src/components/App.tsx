@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Celebration from "@/components/Celebration";
 import HomeView, { HomeTarget } from "@/components/HomeView";
 import Icon from "@/components/Icon";
 import MemorizeView from "@/components/MemorizeView";
@@ -16,6 +17,7 @@ import {
   Portion,
   gradePassage,
   gradeRevision,
+  isSamePassage,
   loadHifz,
   localDay,
   progress,
@@ -50,6 +52,9 @@ const TABS = [
 
 type Tab = (typeof TABS)[number]["id"];
 
+const ayahLabel = ({ cue, end }: Passage) =>
+  end - cue === 1 ? `ayah ${end}` : `ayahs ${cue + 1} to ${end}`;
+
 export default function App() {
   const [tab, setTab] = useState<Tab>("home");
   const [surahs, setSurahs] = useState<Surah[]>(() => getCachedSurahs() ?? []);
@@ -62,6 +67,8 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   /** Editing the memorized surahs inside Revise */
   const [editingSurahs, setEditingSurahs] = useState(false);
+  /** The passage just recited Clean for the first time today */
+  const [celebrated, setCelebrated] = useState<{ passage: Passage; id: number } | null>(null);
   /** Bumped from Home to open Practice in a fresh random passage */
   const [practiceRun, setPracticeRun] = useState(0);
 
@@ -118,8 +125,13 @@ export default function App() {
     setHifz(refreshPlan(startSurah(hifz, number, ayahs), settings.recallCount, localDay(), { extra: 3 }));
   };
 
-  const grade = (passage: Passage, value: Grade) =>
+  const grade = (passage: Passage, value: Grade) => {
+    const already = hifz.plan.items.some((i) => isSamePassage(i, passage) && i.grade === "clean");
+    if (value === "clean" && !already) {
+      setCelebrated({ passage, id: (celebrated?.id ?? 0) + 1 });
+    }
     setHifz(gradePassage(hifz, passage, value, localDay()));
+  };
 
   const goTo = (next: Tab) => {
     document.querySelectorAll("audio").forEach((audio) => audio.pause());
@@ -153,6 +165,8 @@ export default function App() {
   const more = refreshPlan(hifz, settings.recallCount, localDay(), { extra: 3 });
   const scores = revisionScores(hifz);
   const currentSurah = surahs.find((s) => s.number === hifz.current?.surah);
+  const celebratedName = surahs.find((s) => s.number === celebrated?.passage.surah)?.englishName;
+  const surahDone = !!celebrated && hifz.completed.includes(celebrated.passage.surah);
   const remaining = hifz.plan.items.filter((i) => !i.grade).length;
 
   return (
@@ -289,6 +303,20 @@ export default function App() {
           ))}
         </div>
       </nav>
+
+      {celebrated && (
+        <Celebration
+          key={celebrated.id}
+          big={surahDone}
+          title={surahDone ? "Alhamdulillah!" : "Ma sha Allah!"}
+          message={
+            surahDone
+              ? `You have memorized all of ${celebratedName}.`
+              : `${celebratedName}, ${ayahLabel(celebrated.passage)} memorized.`
+          }
+          onDone={() => setCelebrated(null)}
+        />
+      )}
 
       {settingsOpen && (
         <SettingsDialog

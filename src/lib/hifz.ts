@@ -78,6 +78,9 @@ export function addDays(day: string, days: number): string {
 
 export const passageId = (p: Passage) => `${p.surah}:${p.cue}`;
 
+export const isSamePassage = (a: Passage, b: Passage) =>
+  a.surah === b.surah && a.cue === b.cue && a.end === b.end;
+
 /**
  * Split a portion into passages. Each cue is the last ayah of the previous
  * passage, so the joins between passages are tested too.
@@ -254,7 +257,12 @@ export function refreshPlan(
 
   const added = open
     .flatMap((p) => splitPortion(p, count))
-    .filter((p) => !items.some((i) => overlaps(i, p)) && !isClean(data.reviews, p))
+    .filter(
+      (p) =>
+        !isClean(data.reviews, p) &&
+        // A Clean item may cover only part of it after the passage length changed.
+        !items.some((i) => i.grade !== "clean" && overlaps(i, p)),
+    )
     .slice(0, Math.max(0, target - items.length));
   return { ...data, plan: { date: today, target, items: [...items, ...added] } };
 }
@@ -270,7 +278,7 @@ export function gradePassage(
     reviews[key] = reviewAyah(reviews[key], grade, today);
   }
   const items = data.plan.items.map((i) =>
-    passageId(i) === passageId(passage) && i.end === passage.end ? { ...i, grade } : i,
+    isSamePassage(i, passage) ? { ...i, grade } : i,
   );
   const current =
     data.current?.surah === passage.surah ? { ...data.current, started: true } : data.current;

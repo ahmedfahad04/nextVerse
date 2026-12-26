@@ -6,7 +6,7 @@ import PassageCard, { MethodDetails, passageLabel } from "@/components/PassageCa
 import { GRADES } from "@/components/RecallCard";
 import SurahSelector from "@/components/SurahSelector";
 import { PageTitle, SharedProps } from "@/components/ui";
-import { Grade, HifzData, Passage, passageId, progress } from "@/lib/hifz";
+import { Grade, HifzData, Passage, isSamePassage, passageId, progress } from "@/lib/hifz";
 
 export default function MemorizeView({
   hifz,
@@ -28,10 +28,12 @@ export default function MemorizeView({
   const [selected, setActive] = useState<Passage | null>(null);
   const { items } = hifz.plan;
   // The plan can change while a passage is open, for example if its surah is removed.
-  const active = items.find(
-    (i) => selected && passageId(i) === passageId(selected) && i.end === selected.end,
-  );
+  const active = items.find((i) => selected && isSamePassage(i, selected));
   const remaining = items.filter((i) => !i.grade);
+  /** Graded today but not Clean, so still in the way of finishing the surah */
+  const redo = items.filter(
+    (i) => i.surah === hifz.current?.surah && i.grade && i.grade !== "clean",
+  );
   const name = (p: Passage) => shared.surahs.find((s) => s.number === p.surah)?.englishName;
 
   const open = (passage: Passage | null) => {
@@ -48,18 +50,16 @@ export default function MemorizeView({
             Back
           </button>
           <span className="font-semibold text-muted">
-            {items.findIndex((i) => passageId(i) === passageId(active)) + 1} of {items.length}
+            {items.indexOf(active) + 1} of {items.length}
           </span>
         </div>
         <PassageCard
-          key={passageId(active)}
+          key={`${passageId(active)}-${active.end}`}
           {...shared}
           passage={active}
           graded
           onGrade={(grade) => onGrade(active, grade)}
-          onNext={() =>
-            open(remaining.find((i) => passageId(i) !== passageId(active)) ?? null)
-          }
+          onNext={() => open(remaining.find((i) => !isSamePassage(i, active)) ?? null)}
           onUnderstand={() => onUnderstand(active)}
         />
       </>
@@ -86,6 +86,30 @@ export default function MemorizeView({
           <p className="mt-1 text-sm text-muted">
             {clean} of {total} passages Clean
           </p>
+          {/* Above the list, so it is on screen without scrolling. */}
+          {remaining.length > 0 ? (
+            <button className="btn btn-primary mt-4 w-full" onClick={() => open(remaining[0])}>
+              {hifz.current?.started ? "Continue" : "Start"}
+              <Icon name="chevron_right" />
+            </button>
+          ) : hasMore ? (
+            <button className="btn btn-primary mt-4 w-full" onClick={onMore}>
+              Continue with more ayahs
+              <Icon name="chevron_right" />
+            </button>
+          ) : (
+            redo.length > 0 && (
+              <>
+                <button className="btn btn-primary mt-4 w-full" onClick={() => open(redo[0])}>
+                  Continue with ayah {redo[0].cue + 1} again
+                  <Icon name="chevron_right" />
+                </button>
+                <p className="mt-2 text-sm text-muted">
+                  Every passage must be Clean to finish the surah.
+                </p>
+              </>
+            )
+          )}
           {!hifz.current?.started && (
             <details className="mt-2">
               <summary className="cursor-pointer py-2 text-sm font-semibold text-primary">
@@ -125,7 +149,7 @@ export default function MemorizeView({
             {[...remaining, ...items.filter((i) => i.grade)].map((item) => {
               const grade = GRADES.find((g) => g.id === item.grade);
               return (
-                <li key={passageId(item)}>
+                <li key={`${passageId(item)}-${item.end}`}>
                   <button
                     onClick={() => open(item)}
                     className="card row flex w-full cursor-pointer items-center justify-between gap-3 text-left hover:border-primary"
@@ -153,28 +177,10 @@ export default function MemorizeView({
         </>
       )}
 
-      {remaining.length > 0 ? (
-        <button className="btn btn-primary w-full" onClick={() => open(remaining[0])}>
-          {remaining.length < items.length ? "Continue" : "Start"}
-        </button>
-      ) : hasMore ? (
-        <button className="btn btn-primary w-full" onClick={onMore}>
-          Keep going with {current?.englishName}
-        </button>
-      ) : (
-        current && (
-          <p className="text-center text-muted">
-            Tap a Shaky or Failed passage to recite it again. It must be Clean to finish the surah.
-          </p>
-        )
-      )}
-
       {current && (
         <div className="mt-6 flex gap-3 rounded-2xl bg-mist p-4 text-sm text-muted">
           <Icon name="lock" className="h-5 w-5 text-primary" />
-          <p>
-            The next surah opens when all of {current.englishName} is Clean.
-          </p>
+          <p>The next surah opens when all of {current.englishName} is Clean.</p>
         </div>
       )}
     </>
