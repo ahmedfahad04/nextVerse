@@ -65,7 +65,7 @@ export default function ReviseView({
     );
     window.scrollTo(0, 0);
   };
-  const advance = (current: Round, grade: Grade) => {
+  const advance = (current: Round, grade: Grade | null) => {
     const next = followingQuestion(hifz, current.question);
     setRound({
       question: next ?? current.question,
@@ -144,7 +144,7 @@ export default function ReviseView({
           key={`${round.id}-${passageId(question)}`}
           {...shared}
           passage={question}
-          saved
+          graded
           prompt="Can you recall the next ayah?"
           onGrade={(grade) => {
             const wasLost = hifz.lost.includes(key);

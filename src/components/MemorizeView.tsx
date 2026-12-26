@@ -55,7 +55,7 @@ export default function MemorizeView({
           key={passageId(active)}
           {...shared}
           passage={active}
-          saved
+          graded
           onGrade={(grade) => onGrade(active, grade)}
           onNext={() =>
             open(remaining.find((i) => passageId(i) !== passageId(active)) ?? null)

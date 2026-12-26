@@ -9,7 +9,10 @@
   --font-mushaf: "Al Mushaf Quran", var(--font-amiri-quran), serif;
   --font-muhammadi: "MUHAMMADI QURANIC FONT", var(--font-amiri-quran), serif;
   --font-nabi: "Nabi", var(--font-amiri-quran), serif;
+}
 
+/* Not inline, so a section can override a color (see .practice-theme). */
+@theme {
   /* Still water and white marble, with a thread of gold */
   --color-paper: #f3f8f8;
   --color-mist: #e2eff0;
@@ -87,6 +90,13 @@ progress::-moz-progress-bar {
 }
 
 @layer components {
+  /* Practice is ungraded; a bluer shade of the same teal sets it apart. */
+  .practice-theme {
+    --color-primary: #2f6690;
+    --color-primary-deep: #234e70;
+    --color-mist: #e4edf5;
+  }
+
   .font-display {
     font-weight: 700;
   }

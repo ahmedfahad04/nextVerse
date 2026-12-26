@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import AyahBlock from "@/components/AyahBlock";
+import Icon from "@/components/Icon";
 import { FontSizeButtons, Notice, SharedProps, useSurahText } from "@/components/ui";
 import { Grade, Passage } from "@/lib/hifz";
 
@@ -18,29 +19,29 @@ export default function RecallCard({
   surahs,
   settings,
   updateSettings,
+  graded,
   onGrade,
+  onNext,
   onUnderstand,
 }: SharedProps & {
   passage: Passage;
   prompt?: string;
+  /** Practice is not graded: it only moves on. */
+  graded: boolean;
   onGrade: (grade: Grade) => void;
+  onNext: () => void;
   onUnderstand: () => void;
 }) {
   const [revealed, setRevealed] = useState(false);
   const [showName, setShowName] = useState(settings.showDetails);
   const { data: text, failed, retry } = useSurahText(passage.surah);
   const surah = surahs.find((s) => s.number === passage.surah);
-  const hidden = Array.from(
-    { length: passage.end - passage.cue },
-    (_, i) => passage.cue + 1 + i,
-  );
+  const hidden = Array.from({ length: passage.end - passage.cue }, (_, i) => passage.cue + 1 + i);
   const nameVisible = showName || revealed;
 
   if (failed) {
     return (
-      <Notice onRetry={retry}>
-        Could not load this passage. Check your internet connection.
-      </Notice>
+      <Notice onRetry={retry}>Could not load this passage. Check your internet connection.</Notice>
     );
   }
   if (!text) return <p className="card py-16 text-center text-lg">Loading passage…</p>;
@@ -95,21 +96,31 @@ export default function RecallCard({
             ))}
           </section>
           <section className="card">
-            <h2 className="mb-3 text-center font-display text-lg text-ink">
-              How was your recitation?
-            </h2>
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              {GRADES.map((g) => (
-                <button
-                  key={g.id}
-                  onClick={() => onGrade(g.id)}
-                  className={`flex min-h-16 flex-col items-center justify-center rounded-2xl px-1 text-white ${g.style}`}
-                >
-                  <span className="font-semibold">{g.label}</span>
-                  <span className="text-center text-xs">{g.hint}</span>
-                </button>
-              ))}
-            </div>
+            {!graded && (
+              <button className="btn btn-primary w-full" onClick={onNext}>
+                Next passage
+                <Icon name="chevron_right" />
+              </button>
+            )}
+            {graded && (
+              <>
+                <h2 className="mb-3 text-center font-display text-lg text-ink">
+                  How was your recitation?
+                </h2>
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                  {GRADES.map((g) => (
+                    <button
+                      key={g.id}
+                      onClick={() => onGrade(g.id)}
+                      className={`flex min-h-16 flex-col items-center justify-center rounded-2xl px-1 text-white ${g.style}`}
+                    >
+                      <span className="font-semibold">{g.label}</span>
+                      <span className="text-center text-xs">{g.hint}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
             <button className="btn btn-quiet mt-4 w-full" onClick={onUnderstand}>
               Read these ayahs together
             </button>

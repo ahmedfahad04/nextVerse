@@ -1,21 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import Icon from "@/components/Icon";
+import Icon, { IconName } from "@/components/Icon";
 import PassageCard, { MethodDetails } from "@/components/PassageCard";
-import { GRADES } from "@/components/RecallCard";
 import SurahSelector, { AyahSelect } from "@/components/SurahSelector";
 import { PageTitle, SharedProps } from "@/components/ui";
 import {
-  Grade,
   Passage,
   Portion,
-  isMemorized,
+  passageAfter,
+  passageAt,
   passageId,
   randomPassage,
   rangeToPortions,
 } from "@/lib/hifz";
-import { PracticeScope } from "@/lib/settings";
+import { AppSettings, PracticeScope } from "@/lib/settings";
 
 const SCOPES: Array<{ id: PracticeScope; label: string }> = [
   { id: "mine", label: "My surahs" },
@@ -23,10 +22,14 @@ const SCOPES: Array<{ id: PracticeScope; label: string }> = [
   { id: "all", label: "Whole Quran" },
 ];
 
+const ORDERS: Array<{ id: AppSettings["practiceOrder"]; label: string; icon: IconName }> = [
+  { id: "random", label: "Random ayah", icon: "shuffle" },
+  { id: "serial", label: "In order", icon: "format_list_numbered" },
+];
+
 export default function PracticeView({
   portions,
   startNow,
-  onGrade,
   onUnderstand,
   onAddSurahs,
   ...shared
@@ -34,12 +37,11 @@ export default function PracticeView({
   portions: Portion[];
   /** Open straight into a random passage */
   startNow: boolean;
-  onGrade: (passage: Passage, grade: Grade) => void;
   onUnderstand: (passage: Passage) => void;
   onAddSurahs: () => void;
 }) {
   const { surahs, settings, updateSettings } = shared;
-  const [message, setMessage] = useState("");
+  const [finished, setFinished] = useState(false);
 
   const scope = settings.practiceScope;
   const ayahsIn = (n: number) => surahs.find((s) => s.number === n)?.numberOfAyahs ?? 1;
@@ -60,15 +62,39 @@ export default function PracticeView({
     return passage && { passage, id: 1 };
   });
 
-  const next = () => {
-    const passage = randomPassage(source, settings.recallCount);
+  const serial = settings.practiceOrder === "serial";
+  // Null when the place is outside what is being practised now.
+  const resume = settings.practicePlace
+    ? passageAt(source, settings.recallCount, settings.practicePlace)
+    : null;
+
+  const show = (passage: Passage | null) => {
+    if (serial) {
+      updateSettings({
+        practicePlace: passage && { surah: passage.surah, cue: passage.cue },
+      });
+      setFinished(!passage);
+    }
     setRound(passage && { passage, id: (round?.id ?? 0) + 1 });
     window.scrollTo(0, 0);
+  };
+  const start = (fromBeginning = false) => {
+    setFinished(false);
+    show(
+      serial
+        ? ((fromBeginning ? null : resume) ?? passageAt(source, settings.recallCount, null))
+        : randomPassage(source, settings.recallCount),
+    );
   };
 
   if (round) {
     const { passage } = round;
-    const saved = isMemorized(portions, passage);
+    const next = () =>
+      show(
+        serial
+          ? passageAfter(source, settings.recallCount, passage)
+          : randomPassage(source, settings.recallCount),
+      );
     return (
       <>
         <div className="mb-4 flex items-center justify-between gap-3">
@@ -80,24 +106,12 @@ export default function PracticeView({
             Skip
           </button>
         </div>
-        <p role="status" className={message ? "mb-4 text-center font-semibold text-primary" : "sr-only"}>
-          {message}
-        </p>
         <PassageCard
           key={`${round.id}-${passageId(passage)}`}
           {...shared}
           passage={passage}
-          saved={saved}
-          onGrade={(grade) => saved && onGrade(passage, grade)}
-          onNext={(grade) => {
-            const label = GRADES.find((g) => g.id === grade)!.label;
-            setMessage(
-              saved
-                ? `Saved as ${label}. Here is another passage.`
-                : `${label}, not saved: this passage is not in My surahs. Here is another.`,
-            );
-            next();
-          }}
+          graded={false}
+          onNext={next}
           onUnderstand={() => onUnderstand(passage)}
         />
       </>
@@ -107,10 +121,34 @@ export default function PracticeView({
   return (
     <>
       <PageTitle title="Practice">
-        Test yourself on a random passage, as often as you like.
+        Test yourself freely. Nothing here is graded or counted.
       </PageTitle>
-      <MethodDetails settings={settings} onChange={updateSettings} />
+      <MethodDetails settings={settings} onChange={updateSettings} graded={false} />
       <section className="card mt-4 space-y-6">
+        {finished && (
+          <p
+            role="status"
+            className="rounded-xl bg-mist p-3 text-center font-semibold text-primary"
+          >
+            You reached the end. Well done.
+          </p>
+        )}
+        <fieldset>
+          <legend className="mb-2 font-bold text-ink">Order</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {ORDERS.map((o) => (
+              <button
+                key={o.id}
+                aria-pressed={settings.practiceOrder === o.id}
+                className="btn btn-choice"
+                onClick={() => updateSettings({ practiceOrder: o.id })}
+              >
+                <Icon name={o.icon} />
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
         <fieldset>
           <legend className="mb-2 font-bold text-ink">Choose from</legend>
           <div className="grid grid-cols-3 gap-2">
@@ -168,15 +206,18 @@ export default function PracticeView({
         />
 
         {possible ? (
-          <button
-            className="btn btn-primary w-full"
-            onClick={() => {
-              setMessage("");
-              next();
-            }}
-          >
-            Start practice
-          </button>
+          <div className="space-y-2">
+            <button className="btn btn-primary w-full" onClick={() => start()}>
+              {serial && resume
+                ? `Continue from ${surahs.find((s) => s.number === resume.surah)?.englishName}, ayah ${resume.cue}`
+                : "Start practice"}
+            </button>
+            {serial && resume && (
+              <button className="btn btn-quiet w-full" onClick={() => start(true)}>
+                Start from the beginning
+              </button>
+            )}
+          </div>
         ) : scope === "mine" ? (
           <button className="btn btn-primary w-full" onClick={onAddSurahs}>
             Choose my surahs first

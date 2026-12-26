@@ -7,48 +7,58 @@ import { SharedProps } from "@/components/ui";
 import { CLEAN_PERCENT, Grade, Passage, SHAKY_PERCENT, maskedAyahs } from "@/lib/hifz";
 import { AppSettings } from "@/lib/settings";
 
-const METHODS: Array<{ id: AppSettings["method"]; label: string; hint: string }> = [
+const METHODS: Array<{
+  id: AppSettings["method"];
+  label: string;
+  hint: string;
+  practiceHint: string;
+}> = [
   {
     id: "recite",
     label: "Recite and reveal",
     hint: "See one ayah, recite the next ones, then grade yourself.",
+    practiceHint: "See one ayah, recite the next ones, then check.",
   },
   {
     id: "masked",
     label: "Masked words",
     hint: "Some words are hidden. Your points set the grade.",
+    practiceHint: "Some words are hidden. Tap any of them to see it.",
   },
 ];
 
 /** One passage, tested with the method chosen in settings. */
 export default function PassageCard({
-  saved,
+  graded,
   onGrade,
   onNext,
   prompt,
   ...props
 }: SharedProps & {
   passage: Passage;
-  saved: boolean;
+  /** Whether points and grades apply; Practice has none. */
+  graded: boolean;
   /** Replaces the default question of the recite method */
   prompt?: string;
   /** Record the grade. */
-  onGrade: (grade: Grade) => void;
+  onGrade?: (grade: Grade) => void;
   /** Leave this passage; called after `onGrade`. */
-  onNext: (grade: Grade) => void;
+  onNext: (grade: Grade | null) => void;
   onUnderstand: () => void;
 }) {
   if (props.settings.method === "masked") {
-    return <MaskedCard {...props} saved={saved} onGrade={onGrade} onNext={onNext} />;
+    return <MaskedCard {...props} graded={graded} onGrade={onGrade} onNext={onNext} />;
   }
   return (
     <RecallCard
       {...props}
       prompt={prompt}
+      graded={graded}
       onGrade={(grade) => {
-        onGrade(grade);
+        onGrade?.(grade);
         onNext(grade);
       }}
+      onNext={() => onNext(null)}
     />
   );
 }
@@ -64,11 +74,13 @@ export function MethodPicker({
   onChange,
   legend = "Choose a method",
   legendClass = "font-bold text-ink",
+  graded = true,
 }: {
   settings: AppSettings;
   onChange: (changes: Partial<AppSettings>) => void;
   legend?: string;
   legendClass?: string;
+  graded?: boolean;
 }) {
   return (
     <fieldset>
@@ -87,7 +99,7 @@ export function MethodPicker({
               }`}
             >
               <span className="block font-bold text-primary">{m.label}</span>
-              <span className="text-sm text-muted">{m.hint}</span>
+              <span className="text-sm text-muted">{graded ? m.hint : m.practiceHint}</span>
             </button>
           );
         })}
@@ -106,10 +118,12 @@ export function MethodPicker({
               <option value={80}>Most (harder)</option>
             </select>
           </label>
-          <p className="mt-2 text-sm text-muted">
-            {CLEAN_PERCENT}% or more is Clean, {SHAKY_PERCENT}% or more is Shaky, below that is
-            Failed.
-          </p>
+          {graded && (
+            <p className="mt-2 text-sm text-muted">
+              {CLEAN_PERCENT}% or more is Clean, {SHAKY_PERCENT}% or more is Shaky, below that is
+              Failed.
+            </p>
+          )}
         </>
       )}
     </fieldset>
@@ -120,9 +134,11 @@ export function MethodPicker({
 export function MethodDetails({
   settings,
   onChange,
+  graded,
 }: {
   settings: AppSettings;
   onChange: (changes: Partial<AppSettings>) => void;
+  graded?: boolean;
 }) {
   return (
     <details className="group rounded-2xl border border-line bg-white">
@@ -136,7 +152,7 @@ export function MethodDetails({
         <Icon name="keyboard_arrow_down" className="h-5 w-5 text-primary group-open:rotate-180" />
       </summary>
       <div className="border-t border-line p-4">
-        <MethodPicker settings={settings} onChange={onChange} />
+        <MethodPicker settings={settings} onChange={onChange} graded={graded} />
       </div>
     </details>
   );

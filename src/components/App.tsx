@@ -131,9 +131,11 @@ export default function App() {
 
   const practiceRandom = () => {
     // With no surahs listed yet, a random ayah has to come from the whole Quran.
-    if (settings.practiceScope === "mine" && hifz.portions.length === 0) {
-      updateSettings({ practiceScope: "all" });
-    }
+    const empty = settings.practiceScope === "mine" && hifz.portions.length === 0;
+    updateSettings({
+      practiceOrder: "random",
+      practiceScope: empty ? "all" : settings.practiceScope,
+    });
     setPracticeRun(practiceRun + 1);
     goTo("practice");
   };
@@ -211,13 +213,12 @@ export default function App() {
                 onMore={() => setHifz(more)}
               />
             </div>
-            <div hidden={tab !== "practice"}>
+            <div hidden={tab !== "practice"} className="practice-theme">
               <PracticeView
                 key={practiceRun}
                 {...shared}
                 startNow={practiceRun > 0}
                 portions={hifz.portions}
-                onGrade={grade}
                 onUnderstand={understand}
                 onAddSurahs={() => {
                   setEditingSurahs(true);
@@ -265,6 +266,8 @@ export default function App() {
               onClick={() => goTo(t.id)}
               aria-current={tab === t.id ? "page" : undefined}
               className={`relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold ${
+                t.id === "practice" ? "practice-theme " : ""
+              }${
                 tab === t.id
                   ? "bg-mist text-primary"
                   : "text-muted hover:text-primary"

@@ -26,6 +26,9 @@ export interface AppSettings {
   wordMeaning: "off" | WordLanguage;
   /** Where Practice picks passages from */
   practiceScope: PracticeScope;
+  practiceOrder: "random" | "serial";
+  /** Where practice in order left off */
+  practicePlace: { surah: number; cue: number } | null;
   rangeStart: number;
   rangeEnd: number;
   rangeStartAyat: number;
@@ -54,6 +57,8 @@ export const defaultSettings: AppSettings = {
   selectedReciterId: 7,
   wordMeaning: "bn",
   practiceScope: "mine",
+  practiceOrder: "random",
+  practicePlace: null,
   rangeStart: 1,
   rangeEnd: 114,
   rangeStartAyat: 1,

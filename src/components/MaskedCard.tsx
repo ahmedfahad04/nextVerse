@@ -10,14 +10,14 @@ import { getSurahText, getWords } from "@/lib/quran-api";
 
 interface Props extends SharedProps {
   passage: Passage;
-  /** Whether the grade is kept; practice outside My surahs is not. */
-  saved: boolean;
-  onGrade: (grade: Grade) => void;
-  onNext: (grade: Grade) => void;
+  /** Whether points and grades apply; Practice has none. */
+  graded: boolean;
+  onGrade?: (grade: Grade) => void;
+  onNext: (grade: Grade | null) => void;
   onUnderstand: () => void;
 }
 
-/** Some words are hidden. Go one ayah at a time; the points decide the grade. */
+/** Some words are hidden. Go one ayah at a time; when graded, the points decide the grade. */
 export default function MaskedCard(props: Props) {
   const [attempt, setAttempt] = useState(1);
   return <Attempt key={attempt} {...props} onRetry={() => setAttempt(attempt + 1)} />;
@@ -25,7 +25,7 @@ export default function MaskedCard(props: Props) {
 
 function Attempt({
   passage,
-  saved,
+  graded,
   surahs,
   settings,
   updateSettings,
@@ -56,9 +56,7 @@ function Attempt({
 
   if (failed) {
     return (
-      <Notice onRetry={retry}>
-        Could not load this passage. Check your internet connection.
-      </Notice>
+      <Notice onRetry={retry}>Could not load this passage. Check your internet connection.</Notice>
     );
   }
   if (!data) return <p className="card py-16 text-center">Loading passage…</p>;
@@ -74,22 +72,27 @@ function Attempt({
     return (
       <div className="space-y-4">
         <section className="card text-center" role="status">
-          <span
-            className={`inline-block rounded-full px-4 py-1 font-semibold text-white ${grade.style}`}
-          >
-            {grade.label}
-          </span>
-          <p className="mt-3 text-2xl font-semibold text-ink">{score.percent}%</p>
-          <p className="text-muted">
-            {score.points} of {hiddenTotal} points
-            {saved ? ". Grade saved." : ". Not saved, because this passage is not in My surahs."}
-          </p>
+          {graded ? (
+            <>
+              <span
+                className={`inline-block rounded-full px-4 py-1 font-semibold text-white ${grade.style}`}
+              >
+                {grade.label}
+              </span>
+              <p className="mt-3 text-2xl font-semibold text-ink">{score.percent}%</p>
+              <p className="text-muted">
+                {score.points} of {hiddenTotal} points. Grade saved.
+              </p>
+            </>
+          ) : (
+            <p className="font-display text-lg text-ink">Passage finished</p>
+          )}
           <div className="mt-4 grid grid-cols-2 gap-3">
             <button className="btn btn-quiet" onClick={onRetry}>
               <Icon name="replay" />
               Try again
             </button>
-            <button className="btn btn-primary" onClick={() => onNext(score.grade)}>
+            <button className="btn btn-primary" onClick={() => onNext(graded ? score.grade : null)}>
               Continue
               <Icon name="chevron_right" />
             </button>
@@ -133,7 +136,7 @@ function Attempt({
       return next;
     });
   const advance = () => {
-    if (last) onGrade(score.grade);
+    if (last && graded) onGrade?.(score.grade);
     setStep(step + 1);
     window.scrollTo(0, 0);
   };
@@ -160,9 +163,11 @@ function Attempt({
         <span>
           Ayah {step + 1} of {ayahs.length}
         </span>
-        <span role="status">
-          Points {score.points} of {hiddenTotal}
-        </span>
+        {graded && (
+          <span role="status">
+            Points {score.points} of {hiddenTotal}
+          </span>
+        )}
       </div>
       <progress aria-label="Ayahs done" value={step} max={ayahs.length} />
 
@@ -186,7 +191,7 @@ function Attempt({
               // Fixed width: the size of the gap should not give the word away.
               key={`${step}-${i}`}
               className="inline-flex h-11 w-16 cursor-pointer items-center justify-center rounded-xl border border-dashed border-primary/50 bg-mist text-primary hover:border-primary"
-              aria-label={`Hidden word ${i + 1}. Reveal it for minus one point`}
+              aria-label={`Hidden word ${i + 1}. Reveal it${graded ? " for minus one point" : ""}`}
               onClick={() => reveal(i)}
             >
               <Icon name="visibility_off" />
@@ -206,7 +211,9 @@ function Attempt({
       </div>
 
       <p className="mb-4 text-sm text-muted">
-        Recite the whole ayah, then go on. Tap a hidden word only if you are stuck: it costs 1 point.
+        {graded
+          ? "Recite the whole ayah, then go on. Tap a hidden word only if you are stuck: it costs 1 point."
+          : "Recite the whole ayah, then go on. Tap a hidden word whenever you need it."}
       </p>
       <button className="btn btn-primary w-full" onClick={advance}>
         {last ? "Finish" : "Next ayah"}

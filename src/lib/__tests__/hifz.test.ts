@@ -8,6 +8,8 @@ import {
   gradeRevision,
   maskedAyahs,
   memorizedPortions,
+  passageAfter,
+  passageAt,
   pickHidden,
   pickRevision,
   randomPassage,
@@ -202,4 +204,19 @@ test("a challenge runs from any ayah to the end of the memorized part, then stop
   for (; q; q = followingQuestion(data, q)) asked.push(q.end);
   assert.deepEqual(asked, Array.from({ length: 7 - first }, (_, i) => first + i));
   assert.equal(followingQuestion(data, { surah: 2, cue: 256, end: 257 }), null);
+});
+
+test("practice in order visits every passage once, across surahs, then ends", () => {
+  const portions = [
+    { surah: 112, from: 1, to: 4 },
+    { surah: 113, from: 2, to: 2 },
+    { surah: 114, from: 1, to: 6 },
+  ];
+  const seen: string[] = [];
+  for (let p = passageAt(portions, 2, null); p; p = passageAfter(portions, 2, p)) {
+    seen.push(`${p.surah}:${p.cue}-${p.end}`);
+  }
+  assert.deepEqual(seen, ["112:1-3", "112:3-4", "114:1-3", "114:3-5", "114:5-6"]);
+  assert.equal(passageAt(portions, 2, { surah: 67, cue: 1 }), null);
+  assert.deepEqual(passageAt(portions, 2, { surah: 114, cue: 3 }), { surah: 114, cue: 3, end: 5 });
 });

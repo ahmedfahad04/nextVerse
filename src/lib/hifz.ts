@@ -416,3 +416,27 @@ export function followingQuestion(data: HifzData, question: Passage): Passage | 
   const next = { surah: question.surah, cue: question.end, end: question.end + 1 };
   return isMemorized(memorizedPortions(data), next) ? next : null;
 }
+
+// Practice in order: walk the portions from start to finish.
+
+/** The passage starting at `at`, the very first one if `at` is null, or null if it is outside. */
+export function passageAt(
+  portions: Portion[],
+  count: number,
+  at: { surah: number; cue: number } | null,
+): Passage | null {
+  const portion = at
+    ? portions.find((p) => p.surah === at.surah && p.from <= at.cue && at.cue < p.to)
+    : portions.find((p) => p.to > p.from);
+  if (!portion) return null;
+  const cue = at ? at.cue : portion.from;
+  return { surah: portion.surah, cue, end: Math.min(cue + count, portion.to) };
+}
+
+/** The passage after this one, moving on to the next surah, or null at the very end. */
+export function passageAfter(portions: Portion[], count: number, p: Passage): Passage | null {
+  return (
+    passageAt(portions, count, { surah: p.surah, cue: p.end }) ??
+    passageAt(portions.filter((o) => o.surah > p.surah), count, null)
+  );
+}
