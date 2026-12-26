@@ -6,7 +6,7 @@
 import type { WordLanguage } from "@/lib/quran-api";
 import type { Surah } from "@/types/quran";
 
-export type PracticeScope = "mine" | "range" | "all";
+export type PracticeScope = "mine" | "range" | "all" | "flagged";
 
 /** The connected ayahs open in Understand */
 export interface Reading {

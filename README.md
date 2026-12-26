@@ -15,7 +15,7 @@ A beautiful, minimalist Quran memorization companion designed for modern learner
 - **Tafsir Under Every Ayah** - Collapsible, from a named Bangla tafsir
 - **Word by Word** - Bangla or English meaning under each Arabic word
 - **12 Qaris** - Choose who recites
-- **Practice** - Ungraded, in random order or one after another, from your surahs, a range, or the whole Quran
+- **Practice** - Ungraded, in random order or one after another, from your surahs, a range, or the whole Quran. Flag the ayahs you struggle with and practice only those
 - **Fonts and Text Size** - 4 Arabic fonts, adjustable size, and pinch zoom
 - **Progressive Web App** - Install as a native app on mobile devices with offline support
 - **Responsive Design** - Optimized for desktop, tablet, and mobile screens

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import AyahBlock from "@/components/AyahBlock";
+import FlagButton, { Flags } from "@/components/FlagButton";
 import Icon from "@/components/Icon";
 import { GRADES } from "@/components/RecallCard";
 import { FontSizeButtons, Notice, SharedProps, useLoaded } from "@/components/ui";
@@ -15,6 +16,7 @@ interface Props extends SharedProps {
   onGrade?: (grade: Grade) => void;
   onNext: (grade: Grade | null) => void;
   onUnderstand: () => void;
+  flags?: Flags;
 }
 
 /** Some words are hidden. Go one ayah at a time; when graded, the points decide the grade. */
@@ -33,6 +35,7 @@ function Attempt({
   onNext,
   onUnderstand,
   onRetry,
+  flags,
 }: Props & { onRetry: () => void }) {
   const { surah: surahNumber, cue, end } = passage;
   const [step, setStep] = useState(0);
@@ -114,7 +117,7 @@ function Attempt({
                   </span>
                 </p>
               )}
-              <AyahBlock text={text} number={ayah.number} settings={settings} />
+              <AyahBlock text={text} number={ayah.number} settings={settings} flags={flags} />
             </div>
           ))}
         </section>
@@ -215,10 +218,15 @@ function Attempt({
           ? "Recite the whole ayah, then go on. Tap a hidden word only if you are stuck: it costs 1 point."
           : "Recite the whole ayah, then go on. Tap a hidden word whenever you need it."}
       </p>
-      <button className="btn btn-primary w-full" onClick={advance}>
-        {last ? "Finish" : "Next ayah"}
-        <Icon name="chevron_right" />
-      </button>
+      <div className="flex gap-3">
+        {flags && (
+          <FlagButton flags={flags} surah={surahNumber} ayah={ayah.number} label="this ayah" />
+        )}
+        <button className="btn btn-primary flex-1" onClick={advance}>
+          {last ? "Finish" : "Next ayah"}
+          <Icon name="chevron_right" />
+        </button>
+      </div>
     </section>
   );
 }

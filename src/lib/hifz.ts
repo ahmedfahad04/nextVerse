@@ -13,7 +13,7 @@ export interface Portion {
   to: number;
 }
 
-/** Show ayah `cue`, recite `cue + 1` … `end` from memory. */
+/** Show ayah `cue`, recite `cue + 1` … `end` from memory. Cue 0 means the surah's opening. */
 export interface Passage {
   surah: number;
   cue: number;
@@ -55,6 +55,8 @@ export interface HifzData {
   completed: number[];
   /** Ayahs ("67:5") whose spaced repetition point is lost until recalled Clean. */
   lost: string[];
+  /** Ayahs ("67:5") marked in Practice as difficult. */
+  flagged: string[];
 }
 
 export const DAILY_TARGET = 3;
@@ -283,6 +285,7 @@ export function emptyHifz(): HifzData {
     current: null,
     completed: [],
     lost: [],
+    flagged: [],
   };
 }
 
@@ -313,7 +316,7 @@ export const SHAKY_PERCENT = 60;
 
 /** The ayahs to step through. Ayah 1 has no earlier passage, so it is included here. */
 export function maskedAyahs(p: Passage): number[] {
-  const first = p.cue === 1 ? 1 : p.cue + 1;
+  const first = p.cue <= 1 ? 1 : p.cue + 1;
   return Array.from({ length: p.end - first + 1 }, (_, i) => first + i);
 }
 
@@ -438,5 +441,48 @@ export function passageAfter(portions: Portion[], count: number, p: Passage): Pa
   return (
     passageAt(portions, count, { surah: p.surah, cue: p.end }) ??
     passageAt(portions.filter((o) => o.surah > p.surah), count, null)
+  );
+}
+
+// Flagged ayahs: each one is practised on its own, with the ayah before it as the cue.
+
+export function toggleFlag(data: HifzData, key: string): HifzData {
+  return {
+    ...data,
+    flagged: data.flagged.includes(key)
+      ? data.flagged.filter((k) => k !== key)
+      : [...data.flagged, key],
+  };
+}
+
+/** One passage per flagged ayah, in Quran order. */
+export function flaggedPassages(flagged: string[]): Passage[] {
+  return flagged
+    .map((key) => {
+      const [surah, end] = key.split(":").map(Number);
+      return { surah, cue: end - 1, end };
+    })
+    .sort((a, b) => a.surah - b.surah || a.end - b.end);
+}
+
+/** A random flagged ayah, different from the last one whenever there is a choice. */
+export function randomFlagged(
+  flagged: string[],
+  last: Passage | null = null,
+  random: () => number = Math.random,
+): Passage | null {
+  const all = flaggedPassages(flagged);
+  const others = all.filter((p) => p.surah !== last?.surah || p.end !== last.end);
+  const pool = others.length ? others : all;
+  return pool[Math.floor(random() * pool.length)] ?? null;
+}
+
+/** The first flagged ayah after this one, or the very first when `after` is null. */
+export function nextFlagged(flagged: string[], after: Passage | null): Passage | null {
+  return (
+    flaggedPassages(flagged).find(
+      (p) =>
+        !after || p.surah > after.surah || (p.surah === after.surah && p.end > after.end),
+    ) ?? null
   );
 }

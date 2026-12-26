@@ -1,5 +1,6 @@
 "use client";
 
+import { Flags } from "@/components/FlagButton";
 import Icon from "@/components/Icon";
 import MaskedCard from "@/components/MaskedCard";
 import RecallCard from "@/components/RecallCard";
@@ -45,6 +46,7 @@ export default function PassageCard({
   /** Leave this passage; called after `onGrade`. */
   onNext: (grade: Grade | null) => void;
   onUnderstand: () => void;
+  flags?: Flags;
 }) {
   if (props.settings.method === "masked") {
     return <MaskedCard {...props} graded={graded} onGrade={onGrade} onNext={onNext} />;

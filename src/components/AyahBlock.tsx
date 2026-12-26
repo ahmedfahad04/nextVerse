@@ -1,6 +1,7 @@
 "use client";
 
 import AudioPlayer from "@/components/AudioPlayer";
+import FlagButton, { Flags } from "@/components/FlagButton";
 import TafsirDetails from "@/components/TafsirDetails";
 import WordByWord from "@/components/WordByWord";
 import { Medallion, useLoaded } from "@/components/ui";
@@ -15,6 +16,7 @@ export default function AyahBlock({
   showNumber = true,
   showTafsir = true,
   autoplay = false,
+  flags,
 }: {
   text: SurahText;
   number: number;
@@ -22,6 +24,8 @@ export default function AyahBlock({
   showNumber?: boolean;
   showTafsir?: boolean;
   autoplay?: boolean;
+  /** Adds a button to mark the ayah as difficult */
+  flags?: Flags;
 }) {
   const reciter = settings.selectedReciterId;
   const audio = useLoaded(`${reciter}/${text.surah}:${number}`, () =>
@@ -74,20 +78,30 @@ export default function AyahBlock({
       )}
       <div className="mt-3 flex min-h-11 items-center justify-between gap-3">
         {showNumber ? <Medallion number={number} /> : <span />}
-        {audio.data ? (
-          <AudioPlayer
-            key={audio.data}
-            url={audio.data}
-            label={showNumber ? `ayah ${number}` : "this ayah"}
-            autoplay={autoplay}
-          />
-        ) : (
-          audio.failed && (
-            <button className="btn btn-quiet" onClick={audio.retry}>
-              Audio did not load. Try again
-            </button>
-          )
-        )}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {flags && (
+            <FlagButton
+              flags={flags}
+              surah={text.surah}
+              ayah={number}
+              label={showNumber ? undefined : "this ayah"}
+            />
+          )}
+          {audio.data ? (
+            <AudioPlayer
+              key={audio.data}
+              url={audio.data}
+              label={showNumber ? `ayah ${number}` : "this ayah"}
+              autoplay={autoplay}
+            />
+          ) : (
+            audio.failed && (
+              <button className="btn btn-quiet" onClick={audio.retry}>
+                Audio did not load. Try again
+              </button>
+            )
+          )}
+        </div>
       </div>
       {showTafsir && (
         <TafsirDetails

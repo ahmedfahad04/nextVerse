@@ -3,15 +3,18 @@ import assert from "node:assert/strict";
 import {
   type HifzData,
   emptyHifz,
+  flaggedPassages,
   followingQuestion,
   gradePassage,
   gradeRevision,
   maskedAyahs,
   memorizedPortions,
+  nextFlagged,
   passageAfter,
   passageAt,
   pickHidden,
   pickRevision,
+  randomFlagged,
   randomPassage,
   rangeToPortions,
   refreshPlan,
@@ -22,6 +25,7 @@ import {
   setPortions,
   splitPortion,
   startSurah,
+  toggleFlag,
 } from "../hifz.ts";
 
 const day = "2026-12-31";
@@ -219,4 +223,30 @@ test("practice in order visits every passage once, across surahs, then ends", ()
   assert.deepEqual(seen, ["112:1-3", "112:3-4", "114:1-3", "114:3-5", "114:5-6"]);
   assert.equal(passageAt(portions, 2, { surah: 67, cue: 1 }), null);
   assert.deepEqual(passageAt(portions, 2, { surah: 114, cue: 3 }), { surah: 114, cue: 3, end: 5 });
+});
+
+test("flagged ayahs are practised one by one, from the ayah before", () => {
+  let data = emptyHifz();
+  for (const key of ["112:3", "67:10", "67:1", "67:9"]) data = toggleFlag(data, key);
+  data = toggleFlag(data, "67:9");
+  const { flagged } = data;
+  const all = [
+    { surah: 67, cue: 0, end: 1 },
+    { surah: 67, cue: 9, end: 10 },
+    { surah: 112, cue: 2, end: 3 },
+  ];
+  assert.deepEqual(flaggedPassages(flagged), all);
+  assert.deepEqual(maskedAyahs(all[0]), [1]);
+
+  assert.deepEqual(nextFlagged(flagged, null), all[0]);
+  assert.deepEqual(nextFlagged(flagged, all[0]), all[1]);
+  // Still finds its way when the ayah on screen was just unflagged.
+  assert.deepEqual(nextFlagged(["112:3"], all[1]), all[2]);
+  assert.equal(nextFlagged(flagged, all[2]), null);
+
+  for (const r of [0, 0.5, 0.99]) {
+    assert.notDeepEqual(randomFlagged(flagged, all[1], () => r), all[1]);
+  }
+  assert.deepEqual(randomFlagged(["67:1"], all[0]), all[0]);
+  assert.equal(randomFlagged([], null), null);
 });

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import AyahBlock from "@/components/AyahBlock";
+import { Flags } from "@/components/FlagButton";
 import Icon from "@/components/Icon";
 import { FontSizeButtons, Notice, SharedProps, useSurahText } from "@/components/ui";
 import { Grade, Passage } from "@/lib/hifz";
@@ -23,6 +24,7 @@ export default function RecallCard({
   onGrade,
   onNext,
   onUnderstand,
+  flags,
 }: SharedProps & {
   passage: Passage;
   prompt?: string;
@@ -31,13 +33,16 @@ export default function RecallCard({
   onGrade: (grade: Grade) => void;
   onNext: () => void;
   onUnderstand: () => void;
+  flags?: Flags;
 }) {
   const [revealed, setRevealed] = useState(false);
   const [showName, setShowName] = useState(settings.showDetails);
   const { data: text, failed, retry } = useSurahText(passage.surah);
   const surah = surahs.find((s) => s.number === passage.surah);
   const hidden = Array.from({ length: passage.end - passage.cue }, (_, i) => passage.cue + 1 + i);
-  const nameVisible = showName || revealed;
+  /** There is no ayah before the first, so the surah's name is the cue. */
+  const opening = passage.cue === 0;
+  const nameVisible = showName || revealed || opening;
 
   if (failed) {
     return (
@@ -54,7 +59,7 @@ export default function RecallCard({
             <h2 className="font-display text-lg text-ink">
               {surah?.englishName}{" "}
               <span className="font-sans text-base">
-                {passage.surah}:{passage.cue}
+                {passage.surah}:{passage.cue || 1}
               </span>
             </h2>
           ) : (
@@ -64,22 +69,27 @@ export default function RecallCard({
           )}
           <FontSizeButtons settings={settings} updateSettings={updateSettings} />
         </div>
-        <AyahBlock
-          text={text}
-          number={passage.cue}
-          settings={settings}
-          showNumber={nameVisible}
-          // A tafsir entry can quote the ayahs still to be recited.
-          showTafsir={revealed}
-          autoplay={settings.audioAutoplay}
-        />
+        {!opening && (
+          <AyahBlock
+            text={text}
+            number={passage.cue}
+            settings={settings}
+            showNumber={nameVisible}
+            // A tafsir entry can quote the ayahs still to be recited.
+            showTafsir={revealed}
+            autoplay={settings.audioAutoplay}
+            flags={flags}
+          />
+        )}
       </section>
 
       {!revealed ? (
         <section className="rounded-2xl border-2 border-dashed border-primary/40 p-6 text-center">
           <h2 className="font-display text-lg text-ink">
             {prompt ??
-              `Recite the next ${hidden.length === 1 ? "ayah" : `${hidden.length} ayahs`} from memory`}
+              (opening
+                ? "Recite the first ayah from memory"
+                : `Recite the next ${hidden.length === 1 ? "ayah" : `${hidden.length} ayahs`} from memory`)}
           </h2>
           <p className="mb-5 mt-1 text-muted">Finish reciting before you check.</p>
           <button className="btn btn-primary w-full" onClick={() => setRevealed(true)}>
@@ -91,7 +101,7 @@ export default function RecallCard({
           <section aria-label="Answer" className="card divide-y divide-line">
             {hidden.map((n) => (
               <div key={n} className="py-5 first:pt-0 last:pb-0">
-                <AyahBlock text={text} number={n} settings={settings} />
+                <AyahBlock text={text} number={n} settings={settings} flags={flags} />
               </div>
             ))}
           </section>

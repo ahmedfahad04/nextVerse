@@ -25,6 +25,7 @@ import {
   saveHifz,
   setPortions,
   startSurah,
+  toggleFlag,
 } from "@/lib/hifz";
 import { getSurahs } from "@/lib/quran-api";
 import {
@@ -130,8 +131,10 @@ export default function App() {
     target === "settings" ? setSettingsOpen(true) : goTo(target);
 
   const practiceRandom = () => {
-    // With no surahs listed yet, a random ayah has to come from the whole Quran.
-    const empty = settings.practiceScope === "mine" && hifz.portions.length === 0;
+    // With nothing listed yet, a random ayah has to come from the whole Quran.
+    const empty =
+      (settings.practiceScope === "mine" && hifz.portions.length === 0) ||
+      (settings.practiceScope === "flagged" && hifz.flagged.length === 0);
     updateSettings({
       practiceOrder: "random",
       practiceScope: empty ? "all" : settings.practiceScope,
@@ -141,11 +144,8 @@ export default function App() {
   };
 
   const understand = (passage: Passage) => {
-    setReading({
-      surah: passage.surah,
-      from: passage.cue,
-      count: Math.min(5, passage.end - passage.cue + 1),
-    });
+    const from = Math.max(1, passage.cue);
+    setReading({ surah: passage.surah, from, count: Math.min(5, passage.end - from + 1) });
     goTo("understand");
   };
 
@@ -219,6 +219,10 @@ export default function App() {
                 {...shared}
                 startNow={practiceRun > 0}
                 portions={hifz.portions}
+                flags={{
+                  list: hifz.flagged,
+                  toggle: (key) => setHifz((data) => toggleFlag(data, key)),
+                }}
                 onUnderstand={understand}
                 onAddSurahs={() => {
                   setEditingSurahs(true);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Flags } from "@/components/FlagButton";
 import Icon, { IconName } from "@/components/Icon";
 import PassageCard, { MethodDetails } from "@/components/PassageCard";
 import SurahSelector, { AyahSelect } from "@/components/SurahSelector";
@@ -8,9 +9,12 @@ import { PageTitle, SharedProps } from "@/components/ui";
 import {
   Passage,
   Portion,
+  flaggedPassages,
+  nextFlagged,
   passageAfter,
   passageAt,
   passageId,
+  randomFlagged,
   randomPassage,
   rangeToPortions,
 } from "@/lib/hifz";
@@ -20,6 +24,7 @@ const SCOPES: Array<{ id: PracticeScope; label: string }> = [
   { id: "mine", label: "My surahs" },
   { id: "range", label: "A range" },
   { id: "all", label: "Whole Quran" },
+  { id: "flagged", label: "Flagged ayahs" },
 ];
 
 const ORDERS: Array<{ id: AppSettings["practiceOrder"]; label: string; icon: IconName }> = [
@@ -29,12 +34,14 @@ const ORDERS: Array<{ id: AppSettings["practiceOrder"]; label: string; icon: Ico
 
 export default function PracticeView({
   portions,
+  flags,
   startNow,
   onUnderstand,
   onAddSurahs,
   ...shared
 }: SharedProps & {
   portions: Portion[];
+  flags: Flags;
   /** Open straight into a random passage */
   startNow: boolean;
   onUnderstand: (passage: Passage) => void;
@@ -44,6 +51,7 @@ export default function PracticeView({
   const [finished, setFinished] = useState(false);
 
   const scope = settings.practiceScope;
+  const onlyFlagged = scope === "flagged";
   const ayahsIn = (n: number) => surahs.find((s) => s.number === n)?.numberOfAyahs ?? 1;
   const source =
     scope === "mine"
@@ -55,24 +63,30 @@ export default function PracticeView({
             { surah: settings.rangeEnd, ayah: settings.rangeEndAyat },
           )
         : surahs.map((s) => ({ surah: s.number, from: 1, to: s.numberOfAyahs }));
-  const possible = source.some((p) => p.to > p.from);
+  const possible = onlyFlagged ? flags.list.length > 0 : source.some((p) => p.to > p.from);
+  const pickRandom = (last: Passage | null) =>
+    onlyFlagged ? randomFlagged(flags.list, last) : randomPassage(source, settings.recallCount);
 
   const [round, setRound] = useState<{ passage: Passage; id: number } | null>(() => {
-    const passage = startNow ? randomPassage(source, settings.recallCount) : null;
+    const passage = startNow ? pickRandom(null) : null;
     return passage && { passage, id: 1 };
   });
 
   const serial = settings.practiceOrder === "serial";
-  // Null when the place is outside what is being practised now.
-  const resume = settings.practicePlace
-    ? passageAt(source, settings.recallCount, settings.practicePlace)
-    : null;
+  // Null when the place is outside what is being practised now. The flagged
+  // list is short, so it always starts over and leaves the saved place alone.
+  const resume =
+    settings.practicePlace && !onlyFlagged
+      ? passageAt(source, settings.recallCount, settings.practicePlace)
+      : null;
 
   const show = (passage: Passage | null) => {
     if (serial) {
-      updateSettings({
-        practicePlace: passage && { surah: passage.surah, cue: passage.cue },
-      });
+      if (!onlyFlagged) {
+        updateSettings({
+          practicePlace: passage && { surah: passage.surah, cue: passage.cue },
+        });
+      }
       setFinished(!passage);
     }
     setRound(passage && { passage, id: (round?.id ?? 0) + 1 });
@@ -82,8 +96,10 @@ export default function PracticeView({
     setFinished(false);
     show(
       serial
-        ? ((fromBeginning ? null : resume) ?? passageAt(source, settings.recallCount, null))
-        : randomPassage(source, settings.recallCount),
+        ? onlyFlagged
+          ? nextFlagged(flags.list, null)
+          : ((fromBeginning ? null : resume) ?? passageAt(source, settings.recallCount, null))
+        : pickRandom(null),
     );
   };
 
@@ -92,8 +108,10 @@ export default function PracticeView({
     const next = () =>
       show(
         serial
-          ? passageAfter(source, settings.recallCount, passage)
-          : randomPassage(source, settings.recallCount),
+          ? onlyFlagged
+            ? nextFlagged(flags.list, passage)
+            : passageAfter(source, settings.recallCount, passage)
+          : pickRandom(passage),
       );
     return (
       <>
@@ -110,6 +128,7 @@ export default function PracticeView({
           key={`${round.id}-${passageId(passage)}`}
           {...shared}
           passage={passage}
+          flags={flags}
           graded={false}
           onNext={next}
           onUnderstand={() => onUnderstand(passage)}
@@ -151,7 +170,7 @@ export default function PracticeView({
         </fieldset>
         <fieldset>
           <legend className="mb-2 font-bold text-ink">Choose from</legend>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {SCOPES.map((s) => (
               <button
                 key={s.id}
@@ -160,6 +179,7 @@ export default function PracticeView({
                 onClick={() => updateSettings({ practiceScope: s.id })}
               >
                 {s.label}
+                {s.id === "flagged" && flags.list.length > 0 && ` (${flags.list.length})`}
               </button>
             ))}
           </div>
@@ -198,12 +218,42 @@ export default function PracticeView({
           </div>
         )}
 
-        <AyahSelect
-          label="Ayahs in each passage"
-          max={10}
-          value={settings.recallCount}
-          onChange={(recallCount) => updateSettings({ recallCount })}
-        />
+        {onlyFlagged ? (
+          possible && (
+            <div>
+              <p className="mb-3 text-sm text-muted">
+                You are tested on one flagged ayah at a time. Remove an ayah when it feels easy.
+              </p>
+              <ul className="scroll-list">
+                {flaggedPassages(flags.list).map(({ surah, end }) => {
+                  const name = `${surahs.find((s) => s.number === surah)?.englishName} ${surah}:${end}`;
+                  return (
+                    <li
+                      key={`${surah}:${end}`}
+                      className="row flex items-center justify-between gap-3 rounded-2xl border border-line px-4"
+                    >
+                      <span className="min-w-0 truncate font-bold text-ink">{name}</span>
+                      <button
+                        className="btn btn-quiet"
+                        aria-label={`Remove ${name} from flagged ayahs`}
+                        onClick={() => flags.toggle(`${surah}:${end}`)}
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )
+        ) : (
+          <AyahSelect
+            label="Ayahs in each passage"
+            max={10}
+            value={settings.recallCount}
+            onChange={(recallCount) => updateSettings({ recallCount })}
+          />
+        )}
 
         {possible ? (
           <div className="space-y-2">
@@ -222,6 +272,11 @@ export default function PracticeView({
           <button className="btn btn-primary w-full" onClick={onAddSurahs}>
             Choose my surahs first
           </button>
+        ) : onlyFlagged ? (
+          <p className="text-muted">
+            No ayahs flagged yet. While practising, press Flag on any ayah you struggle with and it
+            will be kept here.
+          </p>
         ) : (
           <p className="text-muted">Choose a range with at least two ayahs of one surah.</p>
         )}
