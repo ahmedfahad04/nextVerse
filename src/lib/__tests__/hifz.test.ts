@@ -7,7 +7,9 @@ import {
   rangeToPortions,
   refreshPlan,
   reviewAyah,
+  setPortions,
   splitPortion,
+  startSurah,
 } from "../hifz.ts";
 
 const day = "2026-12-31";
@@ -65,41 +67,54 @@ test("re-grading the same day replaces the grade; early review does not inflate"
   assert.equal(reviewAyah(clean, "clean", "2027-01-01").rung, clean.rung);
 });
 
-test("the day plan has 3 passages, survives reload, and tops up on request", () => {
-  const data = { ...emptyHifz(), portions: [{ surah: 67, from: 1, to: 30 }] };
-  const plan = refreshPlan(data, 3, day);
-  assert.equal(plan.plan.items.length, 3);
-  assert.deepEqual(refreshPlan(plan, 3, day), plan);
+const start = (surah: number, ayahs: number) =>
+  refreshPlan(startSurah(emptyHifz(), surah, ayahs), 3, day);
 
-  let done = plan;
-  for (const item of plan.plan.items) done = gradePassage(done, item, "clean", day);
-  assert.ok(done.plan.items.every((i) => i.grade === "clean"));
+test("the day plan has the first 3 passages in order, survives reload, and extends", () => {
+  const data = start(67, 30);
+  assert.deepEqual(data.plan.items.map((i) => i.cue), [1, 4, 7]);
+  assert.deepEqual(refreshPlan(data, 3, day), data);
+
+  let done = data;
+  for (const item of data.plan.items) done = gradePassage(done, item, "clean", day);
   assert.deepEqual(refreshPlan(done, 3, day), done);
-  assert.equal(refreshPlan(done, 3, day, { extra: 3 }).plan.items.length, 6);
+  const more = refreshPlan(done, 3, day, { extra: 3 });
+  assert.deepEqual(more.plan.items.map((i) => i.cue), [1, 4, 7, 10, 13, 16]);
 });
 
-test("overdue passages come before new ones, and removed surahs leave the plan", () => {
-  const data = {
-    ...emptyHifz(),
-    portions: [
-      { surah: 67, from: 1, to: 30 },
-      { surah: 112, from: 1, to: 4 },
-    ],
-  };
-  const failed = gradePassage(data, { surah: 112, cue: 1, end: 4 }, "failed", day);
-  const next = refreshPlan(failed, 3, "2027-01-01");
-  assert.equal(next.plan.items[0].surah, 112);
-  const removed = refreshPlan(
-    { ...next, portions: [{ surah: 67, from: 1, to: 30 }] },
-    3,
-    "2027-01-01",
-  );
-  assert.equal(removed.plan.items.length, 3);
-  assert.ok(removed.plan.items.every((i) => i.surah === 67));
+test("a started surah locks out the others until every passage is Clean", () => {
+  let data = start(110, 3);
+  // Changing your mind is fine before anything is graded.
+  assert.equal(startSurah(data, 112, 4).current?.surah, 112);
+
+  data = gradePassage(data, { surah: 110, cue: 1, end: 3 }, "shaky", day);
+  assert.equal(startSurah(data, 112, 4), data);
+  data = setPortions(data, [{ surah: 112, from: 1, to: 4 }]);
+  assert.deepEqual(data.portions.map((p) => p.surah), [110, 112]);
+  assert.equal(data.current?.surah, 110);
+  const tomorrow = refreshPlan(data, 3, "2027-01-01");
+  assert.ok(tomorrow.plan.items.every((i) => i.surah === 110));
+
+  data = gradePassage(tomorrow, { surah: 110, cue: 1, end: 3 }, "clean", "2027-01-01");
+  assert.equal(data.current, null);
+  assert.deepEqual(data.completed, [110]);
+  assert.equal(startSurah(data, 112, 4).current?.surah, 112);
 });
 
-test("nothing is due when everything was reviewed recently", () => {
-  const data = { ...emptyHifz(), portions: [{ surah: 112, from: 1, to: 4 }] };
-  const graded = gradePassage(data, { surah: 112, cue: 1, end: 4 }, "clean", day);
-  assert.equal(refreshPlan(graded, 3, "2027-01-01").plan.items.length, 0);
+test("a completed surah returns for review, stays complete, and comes first", () => {
+  let data = gradePassage(start(110, 3), { surah: 110, cue: 1, end: 3 }, "clean", day);
+  data = startSurah(data, 67, 30);
+  assert.ok(refreshPlan(data, 3, "2027-01-01").plan.items.every((i) => i.surah === 67));
+  const later = refreshPlan(data, 3, "2027-01-03");
+  assert.deepEqual(later.plan.items.map((i) => i.surah), [110, 67, 67]);
+  const failed = gradePassage(later, later.plan.items[0], "failed", "2027-01-03");
+  assert.deepEqual(failed.completed, [110]);
+  assert.equal(failed.current?.surah, 67);
+});
+
+test("removing a completed surah removes its reviews", () => {
+  const data = gradePassage(start(110, 3), { surah: 110, cue: 1, end: 3 }, "clean", day);
+  const removed = refreshPlan(setPortions(data, []), 3, "2027-01-09");
+  assert.deepEqual(removed.completed, []);
+  assert.equal(removed.plan.items.length, 0);
 });

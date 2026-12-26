@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Icon from "@/components/Icon";
 import RecallCard, { GRADES } from "@/components/RecallCard";
 import SurahSelector, { AyahSelect } from "@/components/SurahSelector";
 import { PageTitle, SharedProps } from "@/components/ui";
@@ -63,13 +64,14 @@ export default function PracticeView({
       <>
         <div className="mb-4 flex items-center justify-between gap-3">
           <button className="btn btn-quiet" onClick={() => setRound(null)}>
-            ← Back
+            <Icon name="arrow_back" />
+            Back
           </button>
           <button className="btn btn-quiet" onClick={next}>
             Skip
           </button>
         </div>
-        <p role="status" className={message ? "mb-4 text-center font-semibold text-emerald-800" : "sr-only"}>
+        <p role="status" className={message ? "mb-4 text-center font-semibold text-primary" : "sr-only"}>
           {message}
         </p>
         <RecallCard
@@ -99,7 +101,7 @@ export default function PracticeView({
       </PageTitle>
       <section className="card space-y-6">
         <fieldset>
-          <legend className="mb-2 font-bold text-emerald-950">Choose from</legend>
+          <legend className="mb-2 font-semibold text-ink">Choose from</legend>
           <div className="grid grid-cols-3 gap-2">
             {SCOPES.map((s) => (
               <button
@@ -148,7 +150,7 @@ export default function PracticeView({
         )}
 
         <fieldset>
-          <legend className="mb-2 font-bold text-emerald-950">Ayahs to recite</legend>
+          <legend className="mb-2 font-semibold text-ink">Ayahs to recite</legend>
           <div className="grid grid-cols-3 gap-2">
             {[3, 4, 5].map((n) => (
               <button
@@ -165,7 +167,7 @@ export default function PracticeView({
 
         {possible ? (
           <button
-            className="btn btn-primary w-full text-lg"
+            className="btn btn-primary w-full"
             onClick={() => {
               setMessage("");
               next();
@@ -174,11 +176,11 @@ export default function PracticeView({
             Start practice
           </button>
         ) : scope === "mine" ? (
-          <button className="btn btn-primary w-full text-lg" onClick={onAddSurahs}>
+          <button className="btn btn-primary w-full" onClick={onAddSurahs}>
             Choose my surahs first
           </button>
         ) : (
-          <p className="text-slate-700">Choose a range with at least two ayahs of one surah.</p>
+          <p className="text-muted">Choose a range with at least two ayahs of one surah.</p>
         )}
       </section>
     </>

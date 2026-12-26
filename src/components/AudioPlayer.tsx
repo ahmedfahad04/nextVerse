@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useEffect, useRef, useState } from "react";
 
 /** The one recitation allowed to play at a time. */
@@ -31,7 +32,7 @@ export default function AudioPlayer({
     else audio.pause();
   };
 
-  if (failed) return <span className="text-sm text-red-800">Audio unavailable</span>;
+  if (failed) return <span className="text-sm text-failed">Audio unavailable</span>;
 
   return (
     <>
@@ -53,9 +54,7 @@ export default function AudioPlayer({
         }}
       />
       <button className="btn btn-quiet" onClick={toggle} aria-label={`${isPlaying ? "Pause" : "Listen to"} ${label}`}>
-        <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4 fill-current">
-          <path d={isPlaying ? "M6 4h4v16H6zM14 4h4v16h-4z" : "M6 3l14 9-14 9z"} />
-        </svg>
+        <Icon name={isPlaying ? "pause" : "play_arrow"} />
         {isPlaying ? "Pause" : "Listen"}
       </button>
     </>

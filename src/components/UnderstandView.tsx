@@ -1,6 +1,7 @@
 "use client";
 
 import AyahBlock from "@/components/AyahBlock";
+import Icon from "@/components/Icon";
 import SurahSelector, { AyahSelect } from "@/components/SurahSelector";
 import {
   FontSizeButtons,
@@ -10,14 +11,9 @@ import {
   useLoaded,
   useSurahText,
 } from "@/components/ui";
+import { Reading } from "@/lib/settings";
 import { Portion, randomPassage } from "@/lib/hifz";
 import { BANGLA_TAFSIRS, getTafsirs } from "@/lib/quran-api";
-
-export interface Reading {
-  surah: number;
-  from: number;
-  count: number;
-}
 
 const span = (from: number, to: number) => (from === to ? `${from}` : `${from}–${to}`);
 
@@ -107,14 +103,18 @@ export default function UnderstandView({
           </select>
         </label>
         <button className="btn btn-quiet w-full" onClick={random}>
+          <Icon name="shuffle" />
           Random passage from {portions.length ? "my surahs" : "the Quran"}
         </button>
       </section>
 
       <section className="card mb-4">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-emerald-950">
-            {surah.englishName} {surahNumber}:{span(from, to)}
+          <h2 className="font-display text-lg text-ink">
+            {surah.englishName}{" "}
+            <span className="font-sans text-base">
+              {surahNumber}:{span(from, to)}
+            </span>
           </h2>
           <FontSizeButtons settings={settings} updateSettings={updateSettings} />
         </div>
@@ -123,7 +123,7 @@ export default function UnderstandView({
         ) : !text.data ? (
           <p className="py-10 text-center">Loading ayahs…</p>
         ) : (
-          <div className="divide-y divide-emerald-900/10">
+          <div className="divide-y divide-line">
             {Array.from({ length: to - from + 1 }, (_, i) => from + i).map((n) => (
               <div key={n} className="py-5 first:pt-0 last:pb-0">
                 <AyahBlock text={text.data!} number={n} settings={settings} />
@@ -134,10 +134,10 @@ export default function UnderstandView({
       </section>
 
       <section className="card mb-4">
-        <h2 lang="bn" className="font-bengali text-xl font-bold text-emerald-950">
+        <h2 lang="bn" className="font-bengali font-display text-lg text-ink">
           {source.name}
         </h2>
-        <p className="mb-4 text-sm text-slate-600">{source.english}, from Quran.com</p>
+        <p className="mb-4 text-sm text-muted">{source.english}, from Quran.com</p>
         {tafsir.failed ? (
           <Notice onRetry={tafsir.retry}>Could not load the tafsir. Check your internet connection.</Notice>
         ) : !tafsir.data ? (
@@ -148,15 +148,15 @@ export default function UnderstandView({
               <details
                 key={`${source.id}/${surahNumber}:${entry.ayahs[0]}`}
                 open={index === 0}
-                className="rounded-2xl border border-emerald-900/15 px-4"
+                className="rounded-2xl border border-line px-4"
               >
-                <summary className="min-h-12 cursor-pointer py-3 font-bold text-emerald-900">
+                <summary className="min-h-12 cursor-pointer py-3 font-semibold text-ink">
                   Tafsir of ayah {span(entry.ayahs[0], entry.ayahs[entry.ayahs.length - 1])}
                 </summary>
                 <div
                   lang="bn"
-                  className="font-bengali space-y-3 break-words pb-4 leading-loose text-slate-800"
-                  style={{ fontSize: Math.max(16, settings.fontSize * 0.5) }}
+                  className="font-bengali space-y-3 break-words pb-4 leading-loose text-ink"
+                  style={{ fontSize: Math.max(14, settings.fontSize * 0.54) }}
                 >
                   {entry.paragraphs.length ? (
                     entry.paragraphs.map((p, i) => <p key={i}>{p}</p>)
@@ -172,14 +172,16 @@ export default function UnderstandView({
 
       <div className="grid grid-cols-2 gap-3">
         <button className="btn btn-quiet" disabled={surahNumber === 1 && from === 1} onClick={previous}>
-          ← Previous
+          <Icon name="chevron_left" />
+          Previous
         </button>
         <button
           className="btn btn-primary"
           disabled={surahNumber === 114 && to === surah.numberOfAyahs}
           onClick={next}
         >
-          Next →
+          Next
+          <Icon name="chevron_right" />
         </button>
       </div>
     </>

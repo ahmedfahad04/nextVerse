@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Icon from "@/components/Icon";
 import { AyahSelect } from "@/components/SurahSelector";
 import { PageTitle } from "@/components/ui";
 import { Portion } from "@/lib/hifz";
@@ -11,10 +12,14 @@ const simplify = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu,
 export default function MySurahsView({
   surahs,
   portions,
+  current,
+  completed,
   onChange,
 }: {
   surahs: Surah[];
   portions: Portion[];
+  current: number | null;
+  completed: number[];
   onChange: (portions: Portion[]) => void;
 }) {
   const [search, setSearch] = useState("");
@@ -45,7 +50,7 @@ export default function MySurahsView({
   return (
     <>
       <PageTitle title="My surahs">
-        Tick what you have memorized. If you know only part of a surah, set the ayahs.
+        Tick the surahs you know, in full or in part. Practice uses this list.
       </PageTitle>
 
       <label className="block">
@@ -70,7 +75,7 @@ export default function MySurahsView({
       </div>
 
       {visible.length === 0 && (
-        <p className="card text-slate-700">
+        <p className="card text-muted">
           {onlyMine && !query ? "You have not added any surahs yet." : "No surah matches your search."}
         </p>
       )}
@@ -80,29 +85,39 @@ export default function MySurahsView({
           return (
             <li
               key={s.number}
-              className={`rounded-2xl border bg-white ${portion ? "border-emerald-700" : "border-emerald-900/15"}`}
+              className={`rounded-2xl border bg-white ${portion ? "border-primary" : "border-line"}`}
             >
               <label className="flex min-h-16 cursor-pointer items-center gap-4 px-4 py-2">
                 <input
                   type="checkbox"
-                  className="h-6 w-6 shrink-0 accent-emerald-700"
+                  className="h-6 w-6 shrink-0 accent-primary"
                   checked={!!portion}
+                  disabled={s.number === current}
                   onChange={() => toggle(s)}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-bold text-emerald-950">
+                  <span className="block font-semibold text-ink">
                     {s.number}. {s.englishName}
                   </span>
-                  <span className="text-sm text-slate-600">
+                  <span className="text-sm text-muted">
                     {s.englishNameTranslation}, {s.numberOfAyahs} ayahs
                   </span>
+                  {(s.number === current || completed.includes(s.number)) && (
+                    <span className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-primary">
+                      <Icon
+                        name={s.number === current ? "lock" : "check_circle"}
+                        className="h-4 w-4"
+                      />
+                      {s.number === current ? "Memorizing now" : "Fully memorized"}
+                    </span>
+                  )}
                 </span>
-                <span lang="ar" dir="rtl" className="font-arabic text-xl text-emerald-900">
+                <span lang="ar" dir="rtl" className="font-arabic text-xl text-ink">
                   {s.name.replace(/^\S+\s/, "")}
                 </span>
               </label>
-              {portion && (
-                <div className="grid grid-cols-2 gap-3 border-t border-emerald-900/10 px-4 py-3">
+              {portion && s.number !== current && !completed.includes(s.number) && (
+                <div className="grid grid-cols-2 gap-3 border-t border-line px-4 py-3">
                   <AyahSelect
                     label="From ayah"
                     max={portion.to - 1}

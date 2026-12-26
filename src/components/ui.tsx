@@ -1,6 +1,7 @@
 "use client";
 
 import { ReactNode, useEffect, useState } from "react";
+import Icon from "@/components/Icon";
 import { getSurahText } from "@/lib/quran-api";
 import { AppSettings } from "@/lib/settings";
 import { Surah, SurahText } from "@/types/quran";
@@ -19,7 +20,7 @@ export function Notice({
   onRetry?: () => void;
 }) {
   return (
-    <div role="alert" className="mb-4 rounded-2xl border border-red-300 bg-red-50 p-4 text-red-900">
+    <div role="alert" className="mb-4 rounded-2xl border border-failed/40 bg-white p-4 text-failed">
       <p>{children}</p>
       {onRetry && (
         <button className="btn btn-quiet mt-3" onClick={onRetry}>
@@ -33,9 +34,26 @@ export function Notice({
 export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="mb-5">
-      <h1 className="text-2xl font-bold text-emerald-950 sm:text-3xl">{title}</h1>
-      {children && <p className="mt-1 text-slate-600">{children}</p>}
+      <h1 className="font-display text-2xl text-ink">{title}</h1>
+      {children && <p className="mt-1 text-muted">{children}</p>}
     </div>
+  );
+}
+
+/** Ayah number inside the eight-point star used to mark ayahs in a mushaf. */
+export function Medallion({ number }: { number: number }) {
+  return (
+    <span
+      role="img"
+      aria-label={`Ayah ${number}`}
+      className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center text-xs font-semibold text-ink"
+    >
+      <svg aria-hidden viewBox="0 0 40 40" className="absolute inset-0 fill-none stroke-gold">
+        <rect x="7.5" y="7.5" width="25" height="25" rx="1" />
+        <rect x="7.5" y="7.5" width="25" height="25" rx="1" transform="rotate(45 20 20)" />
+      </svg>
+      {number}
+    </span>
   );
 }
 
@@ -79,10 +97,10 @@ export function FontSizeButtons({
   return (
     <div className="flex gap-2">
       <button className="btn btn-quiet min-w-11 px-2" aria-label="Smaller text" onClick={() => step(-4)}>
-        A−
+        <Icon name="remove" />
       </button>
       <button className="btn btn-quiet min-w-11 px-2" aria-label="Larger text" onClick={() => step(4)}>
-        A+
+        <Icon name="add" />
       </button>
     </div>
   );

@@ -1,23 +1,16 @@
 import type { Metadata } from "next";
-import { Inter, Amiri, Hind_Siliguri } from "next/font/google";
+import { Amiri, Amiri_Quran, Marcellus, Mulish, Noto_Serif_Bengali } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-});
-
-const amiri = Amiri({
-  variable: "--font-amiri",
+const mulish = Mulish({ variable: "--font-mulish", subsets: ["latin"] });
+const marcellus = Marcellus({ variable: "--font-marcellus", subsets: ["latin"], weight: "400" });
+const amiriQuran = Amiri_Quran({
+  variable: "--font-amiri-quran",
   subsets: ["arabic"],
-  weight: ["400", "700"],
+  weight: "400",
 });
-
-const hindSiliguri = Hind_Siliguri({
-  variable: "--font-hind-siliguri",
-  subsets: ["bengali"],
-  weight: ["400", "700"],
-});
+const amiri = Amiri({ variable: "--font-amiri-text", subsets: ["arabic"], weight: "400", preload: false });
+const notoBengali = Noto_Serif_Bengali({ variable: "--font-noto-bengali", subsets: ["bengali"] });
 
 export const metadata: Metadata = {
   title: "nextVerse - Active Recall System for Quran",
@@ -31,7 +24,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport = {
-  themeColor: "#064e3b",
+  themeColor: "#1d6069",
   width: "device-width",
   initialScale: 1,
 };
@@ -44,7 +37,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${amiri.variable} ${hindSiliguri.variable}`}
+      className={`${mulish.variable} ${marcellus.variable} ${amiriQuran.variable} ${amiri.variable} ${notoBengali.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -53,7 +46,7 @@ export default function RootLayout({
         <link rel="icon" href="/logo.png" />
         <link rel="shortcut icon" href="/logo.png" />
         {/* Show website header logo */}
-        <meta name="theme-color" content="#064e3b" />
+        <meta name="theme-color" content="#1d6069" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
       </head>

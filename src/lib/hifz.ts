@@ -44,6 +44,10 @@ export interface HifzData {
   portions: Portion[];
   reviews: Record<string, AyahReview>;
   plan: DayPlan;
+  /** The one surah being memorized; `started` locks it once a passage is graded. */
+  current: { surah: number; started: boolean } | null;
+  /** Surahs whose every ayah has been recited Clean. */
+  completed: number[];
 }
 
 export const DAILY_TARGET = 3;
@@ -159,48 +163,100 @@ export function passageDue(reviews: HifzData["reviews"], p: Passage): string | n
   return days.length ? days.sort()[0] : null;
 }
 
+const isClean = (reviews: HifzData["reviews"], p: Passage) =>
+  recited(p).every((key) => reviews[key]?.grade === "clean");
+
+/** Finish the current surah when all of it is Clean, which unlocks the next one. */
+function settle(data: HifzData): HifzData {
+  const portion = data.portions.find((p) => p.surah === data.current?.surah);
+  if (!portion || !isClean(data.reviews, { surah: portion.surah, cue: 1, end: portion.to })) {
+    return data;
+  }
+  return {
+    ...data,
+    current: null,
+    completed: [...data.completed.filter((n) => n !== portion.surah), portion.surah],
+  };
+}
+
+/** Begin a whole surah. Ignored while another surah is started but unfinished. */
+export function startSurah(data: HifzData, surah: number, ayahs: number): HifzData {
+  if (data.current?.started) return data;
+  const portions = [
+    ...data.portions.filter((p) => p.surah !== surah),
+    { surah, from: 1, to: ayahs },
+  ].sort((a, b) => a.surah - b.surah);
+  return settle({ ...data, portions, current: { surah, started: false } });
+}
+
+/** Update the list of known surahs without touching a surah that is locked in. */
+export function setPortions(data: HifzData, portions: Portion[]): HifzData {
+  const current = data.portions.find((p) => p.surah === data.current?.surah);
+  const next = current
+    ? [...portions.filter((p) => p.surah !== current.surah), current].sort(
+        (a, b) => a.surah - b.surah,
+      )
+    : portions;
+  return {
+    ...data,
+    portions: next,
+    completed: data.completed.filter((n) => next.some((p) => p.surah === n)),
+  };
+}
+
+/** Passages of the current surah, and how many are Clean. */
+export function progress(data: HifzData, count: number) {
+  const portion = data.portions.find((p) => p.surah === data.current?.surah);
+  const passages = portion ? splitPortion(portion, count) : [];
+  return {
+    total: passages.length,
+    clean: passages.filter((p) => isClean(data.reviews, p)).length,
+  };
+}
+
 function overlaps(a: Passage, b: Passage): boolean {
   return a.surah === b.surah && a.cue < b.end && b.cue < a.end;
 }
 
 /**
  * Bring today's plan up to date: keep graded and still-valid passages, then
- * fill up to the target with the most overdue passages, then ungraded ones.
+ * fill up with overdue passages of completed surahs, then the passages of the
+ * current surah that are not Clean yet, in order. Other surahs stay locked.
+ * `extra` adds that many passages on top of what is already planned.
  */
 export function refreshPlan(
   data: HifzData,
   count: number,
   today: string,
-  options: { rebuild?: boolean; extra?: number; random?: () => number } = {},
+  options: { rebuild?: boolean; extra?: number } = {},
 ): HifzData {
-  const random = options.random ?? Math.random;
   const sameDay = data.plan.date === today;
-  const target = (sameDay ? data.plan.target : DAILY_TARGET) + (options.extra ?? 0);
+  const open = data.portions.filter(
+    (p) => p.surah === data.current?.surah || data.completed.includes(p.surah),
+  );
   const items = sameDay
-    ? data.plan.items.filter(
-        (i) => i.grade || (!options.rebuild && isMemorized(data.portions, i)),
-      )
+    ? data.plan.items.filter((i) => i.grade || (!options.rebuild && isMemorized(open, i)))
     : [];
+  const target = options.extra
+    ? items.length + options.extra
+    : sameDay
+      ? data.plan.target
+      : DAILY_TARGET;
 
-  const candidates = data.portions
+  const candidates = open
     .flatMap((p) => splitPortion(p, count))
-    .filter((p) => !items.some((i) => overlaps(i, p)))
-    .map((passage) => ({
-      passage,
-      due: passageDue(data.reviews, passage),
-      isNew: recited(passage).some((key) => !data.reviews[key]),
-      order: random(),
-    }));
+    .filter((p) => !items.some((i) => overlaps(i, p)));
   const due = candidates
+    .filter((p) => data.completed.includes(p.surah))
+    .map((passage) => ({ passage, due: passageDue(data.reviews, passage) }))
     .filter((c) => c.due !== null && c.due <= today)
-    .sort((a, b) => a.due!.localeCompare(b.due!) || a.order - b.order);
-  const fresh = candidates
-    .filter((c) => c.isNew && !due.includes(c))
-    .sort((a, b) => a.order - b.order);
-
-  const added = [...due, ...fresh]
-    .slice(0, Math.max(0, target - items.length))
+    .sort((a, b) => a.due!.localeCompare(b.due!))
     .map((c) => c.passage);
+  const learning = candidates.filter(
+    (p) => p.surah === data.current?.surah && !isClean(data.reviews, p),
+  );
+
+  const added = [...due, ...learning].slice(0, Math.max(0, target - items.length));
   return { ...data, plan: { date: today, target, items: [...items, ...added] } };
 }
 
@@ -217,7 +273,9 @@ export function gradePassage(
   const items = data.plan.items.map((i) =>
     passageId(i) === passageId(passage) && i.end === passage.end ? { ...i, grade } : i,
   );
-  return { ...data, reviews, plan: { ...data.plan, items } };
+  const current =
+    data.current?.surah === passage.surah ? { ...data.current, started: true } : data.current;
+  return settle({ ...data, reviews, current, plan: { ...data.plan, items } });
 }
 
 export function emptyHifz(): HifzData {
@@ -225,6 +283,8 @@ export function emptyHifz(): HifzData {
     portions: [],
     reviews: {},
     plan: { date: "", target: DAILY_TARGET, items: [] },
+    current: null,
+    completed: [],
   };
 }
 

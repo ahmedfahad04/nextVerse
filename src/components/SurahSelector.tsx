@@ -11,11 +11,17 @@ export default function SurahSelector({
   label,
   value,
   onChange,
-}: SelectProps & { surahs: Surah[] }) {
+  placeholder,
+}: SelectProps & { surahs: Surah[]; placeholder?: string }) {
   return (
     <label className="block min-w-0">
       <span className="field-label">{label}</span>
       <select className="field" value={value} onChange={(e) => onChange(Number(e.target.value))}>
+        {placeholder && (
+          <option value={0} disabled>
+            {placeholder}
+          </option>
+        )}
         {surahs.map((s) => (
           <option key={s.number} value={s.number}>
             {s.number}. {s.englishName}

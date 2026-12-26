@@ -7,6 +7,18 @@ import type { Surah } from "@/types/quran";
 
 export type PracticeScope = "mine" | "range" | "all";
 
+export interface AyahRef {
+  surah: number;
+  ayah: number;
+}
+
+/** The connected ayahs open in Understand */
+export interface Reading {
+  surah: number;
+  from: number;
+  count: number;
+}
+
 export interface AppSettings {
   showBengali: boolean;
   showDetails: boolean;
@@ -24,6 +36,10 @@ export interface AppSettings {
   recallCount: number;
   /** Quran.com tafsir resource ID */
   tafsirId: number;
+  /** Where the reader left off on Home; null before the first ayah */
+  lastAyah: AyahRef | null;
+  reading: Reading;
+  version: number;
 }
 
 const SETTINGS_KEY = "nextverse-settings";
@@ -33,7 +49,7 @@ export const defaultSettings: AppSettings = {
   showBengali: true,
   showDetails: false,
   arabicFont: "font-arabic",
-  fontSize: 32,
+  fontSize: 26,
   selectedReciterId: 4,
   practiceScope: "mine",
   rangeStart: 1,
@@ -43,6 +59,9 @@ export const defaultSettings: AppSettings = {
   audioAutoplay: false,
   recallCount: 3,
   tafsirId: 166,
+  lastAyah: null,
+  reading: { surah: 1, from: 1, count: 5 },
+  version: 2,
 };
 
 /**
@@ -63,6 +82,11 @@ export function loadSettings(): AppSettings {
         parsed.rangeEndAyat = defaultSettings.rangeEndAyat;
       }
       delete parsed.rangeEnabled;
+    }
+    if (!parsed.version) {
+      // 32 was the old default size, so move it to the new smaller one.
+      if (parsed.fontSize === 32) parsed.fontSize = defaultSettings.fontSize;
+      parsed.version = defaultSettings.version;
     }
     return { ...defaultSettings, ...parsed };
   } catch {

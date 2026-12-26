@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import HomeView from "@/components/HomeView";
+import Icon from "@/components/Icon";
+import MemorizeView from "@/components/MemorizeView";
 import MySurahsView from "@/components/MySurahsView";
 import PracticeView from "@/components/PracticeView";
 import SettingsDialog from "@/components/SettingsDialog";
-import TodayView from "@/components/TodayView";
-import UnderstandView, { Reading } from "@/components/UnderstandView";
+import UnderstandView from "@/components/UnderstandView";
 import { Notice } from "@/components/ui";
 import {
   Grade,
@@ -15,12 +17,16 @@ import {
   gradePassage,
   loadHifz,
   localDay,
+  progress,
   refreshPlan,
   saveHifz,
+  setPortions,
+  startSurah,
 } from "@/lib/hifz";
 import { getSurahs } from "@/lib/quran-api";
 import {
   AppSettings,
+  Reading,
   cacheSurahData,
   defaultSettings,
   getCachedSurahs,
@@ -31,16 +37,17 @@ import {
 import { Surah } from "@/types/quran";
 
 const TABS = [
-  { id: "today", label: "Today", icon: "M8 3v4m8-4v4M4 10h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm4 10 2 2 4-4" },
-  { id: "practice", label: "Practice", icon: "M4 7h3c5 0 5 10 10 10h3m-3-3 3 3-3 3M4 17h3c2 0 3-1.5 4-3.5M20 7h-3c-2 0-3 1-4 3m4-6 3 3-3 3" },
-  { id: "understand", label: "Understand", icon: "M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2Zm0 0v14" },
-  { id: "surahs", label: "My surahs", icon: "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" },
+  { id: "home", label: "Home", icon: "home" },
+  { id: "memorize", label: "Memorize", icon: "psychology" },
+  { id: "practice", label: "Practice", icon: "shuffle" },
+  { id: "understand", label: "Understand", icon: "menu_book" },
+  { id: "surahs", label: "My surahs", icon: "checklist" },
 ] as const;
 
 type Tab = (typeof TABS)[number]["id"];
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>("today");
+  const [tab, setTab] = useState<Tab>("home");
   const [surahs, setSurahs] = useState<Surah[]>(() => getCachedSurahs() ?? []);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -48,7 +55,6 @@ export default function App() {
   const [hifz, setHifz] = useState<HifzData>(() =>
     refreshPlan(loadHifz(), loadSettings().recallCount, localDay()),
   );
-  const [reading, setReading] = useState<Reading>({ surah: 1, from: 1, count: 5 });
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const fetchSurahs = () => {
@@ -61,6 +67,10 @@ export default function App() {
       .catch(() => setLoadFailed(true));
   };
   useEffect(fetchSurahs, []);
+  // Ask the browser not to evict saved progress when storage runs low.
+  useEffect(() => {
+    navigator.storage?.persist?.().catch(() => {});
+  }, []);
 
   // Also stores the first plan of the day, so a reload does not reshuffle it.
   useEffect(() => {
@@ -91,8 +101,15 @@ export default function App() {
     }
   };
 
-  const setPortions = (portions: Portion[]) =>
-    setHifz(refreshPlan({ ...hifz, portions }, settings.recallCount, localDay()));
+  const setReading = (reading: Reading) => updateSettings({ reading });
+
+  const changePortions = (portions: Portion[]) =>
+    setHifz(refreshPlan(setPortions(hifz, portions), settings.recallCount, localDay()));
+
+  const memorize = (number: number) => {
+    const ayahs = surahs.find((s) => s.number === number)!.numberOfAyahs;
+    setHifz(refreshPlan(startSurah(hifz, number, ayahs), settings.recallCount, localDay(), { extra: 3 }));
+  };
 
   const grade = (passage: Passage, value: Grade) =>
     setHifz(gradePassage(hifz, passage, value, localDay()));
@@ -113,15 +130,18 @@ export default function App() {
   };
 
   const shared = { surahs, settings, updateSettings };
+  const more = refreshPlan(hifz, settings.recallCount, localDay(), { extra: 3 });
+  const currentSurah = surahs.find((s) => s.number === hifz.current?.surah);
   const remaining = hifz.plan.items.filter((i) => !i.grade).length;
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-4 pb-32 pt-5">
       <header className="mb-6 flex items-center justify-between">
-        <p className="text-2xl font-black tracking-tight text-emerald-950">
-          next<span className="text-emerald-700">Verse</span>
+        <p className="font-display text-2xl text-ink">
+          next<span className="text-primary">Verse</span>
         </p>
         <button className="btn btn-quiet" onClick={() => setSettingsOpen(true)}>
+          <Icon name="settings" />
           Settings
         </button>
       </header>
@@ -143,19 +163,28 @@ export default function App() {
           )
         ) : (
           <>
-            {/* Today and Practice stay mounted so opening the tafsir mid-review keeps your place. */}
-            <div hidden={tab !== "today"}>
-              <TodayView
+            {tab === "home" && (
+              <HomeView
+                {...shared}
+                memorizing={
+                  currentSurah
+                    ? { name: currentSurah.englishName, ...progress(hifz, settings.recallCount) }
+                    : null
+                }
+                onMemorize={() => goTo("memorize")}
+                onUnderstand={(at) => understand({ surah: at.surah, cue: at.ayah, end: at.ayah + 4 })}
+              />
+            )}
+            {/* Memorize and Practice stay mounted so opening the tafsir mid-review keeps your place. */}
+            <div hidden={tab !== "memorize"}>
+              <MemorizeView
                 {...shared}
                 hifz={hifz}
                 onGrade={grade}
                 onUnderstand={understand}
-                onAddSurahs={() => goTo("surahs")}
-                onMore={() =>
-                  setHifz(
-                    refreshPlan(hifz, settings.recallCount, localDay(), { extra: 3 }),
-                  )
-                }
+                hasMore={more.plan.items.length > hifz.plan.items.length}
+                onStart={memorize}
+                onMore={() => setHifz(more)}
               />
             </div>
             <div hidden={tab !== "practice"}>
@@ -171,7 +200,7 @@ export default function App() {
               <UnderstandView
                 {...shared}
                 portions={hifz.portions}
-                reading={reading}
+                reading={settings.reading}
                 onChange={setReading}
               />
             )}
@@ -179,7 +208,9 @@ export default function App() {
               <MySurahsView
                 surahs={surahs}
                 portions={hifz.portions}
-                onChange={setPortions}
+                current={hifz.current?.surah ?? null}
+                completed={hifz.completed}
+                onChange={changePortions}
               />
             )}
           </>
@@ -188,7 +219,7 @@ export default function App() {
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-emerald-900/15 bg-white pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]"
       >
         <div className="mx-auto flex max-w-3xl">
           {TABS.map((t) => (
@@ -196,24 +227,16 @@ export default function App() {
               key={t.id}
               onClick={() => goTo(t.id)}
               aria-current={tab === t.id ? "page" : undefined}
-              className={`relative flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold sm:text-sm ${
+              className={`relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold ${
                 tab === t.id
-                  ? "bg-emerald-50 text-emerald-800"
-                  : "text-slate-600 hover:text-emerald-800"
+                  ? "bg-mist text-primary"
+                  : "text-muted hover:text-primary"
               }`}
             >
-              <svg
-                aria-hidden
-                viewBox="0 0 24 24"
-                className="h-6 w-6 fill-none stroke-current stroke-2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d={t.icon} />
-              </svg>
+              <Icon name={t.icon} className="h-6 w-6" />
               {t.label}
-              {t.id === "today" && remaining > 0 && (
-                <span className="absolute left-1/2 top-1 ml-2 min-w-5 rounded-full bg-amber-700 px-1 text-center text-xs leading-5 text-white">
+              {t.id === "memorize" && remaining > 0 && (
+                <span className="absolute left-1/2 top-1 ml-2 min-w-4 rounded-full bg-gold px-1 text-center text-xs leading-4 text-white">
                   {remaining}
                   <span className="sr-only"> due</span>
                 </span>

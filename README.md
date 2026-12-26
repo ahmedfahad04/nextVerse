@@ -4,6 +4,8 @@ A beautiful, minimalist Quran memorization companion designed for modern learner
 
 ## ✨ Features
 
+- **Home** - Start with a random ayah, then move by previous/next, surah or ayah
+- **One Surah at a Time** - The next surah stays locked until every passage of the current one is Clean
 - **Active Recall** - See one ayah, recite the next 3-5 from memory, then reveal
 - **My Surahs** - Tick any surahs you have memorized, in full or in part
 - **Grading and Daily Reviews** - Grade Clean / Shaky / Failed; 3 passages are due each day
@@ -68,7 +70,8 @@ Surahs, grades and settings are stored in the browser's `localStorage` only.
 
 The app includes professional Arabic fonts optimized for Quranic readability:
 
-- **Amiri** (default) - Elegant, web-optimized classicality
+- **Amiri Quran** (default) - Made for fully vowelled Quran text
+- **Amiri** - The same design for general text
 - **Al Mushaf Quran** - Traditional Quran manuscript style
 - **Muhammadi Quranic** - Modern calligraphic elegance  
 - **Nabi** - Refined contemporary rendering
@@ -111,11 +114,11 @@ No environment variables required for basic functionality. Future API integratio
 
 ## 📖 Usage Examples
 
-### Daily review
-1. Open **My surahs** and tick what you have memorized
-2. Open **Today** and start the first of 3 passages
-3. Recite the next ayahs from memory, then tap **Reveal and check**
-4. Grade yourself. Clean lengthens the interval (3, 7, 14, 30, 60, 90 days), Shaky shortens it, Failed brings it back tomorrow
+### Memorizing
+1. Open **Memorize** and choose a surah. After the first grade, the others lock
+2. Recite the next ayahs from memory, then tap **Reveal and check**
+3. Grade yourself. Every passage must be Clean to finish the surah and open the next
+4. Completed surahs return for review: Clean lengthens the interval (3, 7, 14, 30, 60, 90 days), Shaky shortens it, Failed brings it back tomorrow
 
 ### Tests
 
@@ -127,13 +130,7 @@ npm test
 
 ### Colors & Theme
 
-Edit Tailwind theme variables in `src/app/globals.css`:
-
-```css
---color-islam-emerald: #064e3b;    /* Primary color */
---color-islam-gold: #b45309;        /* Accent color */
---color-islam-cream: #fdfbf7;       /* Background */
-```
+Edit the `--color-*` and `--font-*` variables in `src/app/globals.css`.
 
 ### Add New Fonts
 
@@ -174,7 +171,7 @@ This project is licensed under the **MIT License**
 - **Quranic Data**: Al-Quran Cloud API (Open Source)
 - **Bengali Translations**: Islamic Network (quran.com)
 - **Arabic Fonts**: Various open-source foundries
-- **Icons**: Unicode/Emoji Standard
+- **Icons**: Material Symbols by Google (Apache 2.0)
 
 ## 🤝 Contributing
 
